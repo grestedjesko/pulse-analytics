@@ -1,9 +1,12 @@
+import { useExperimentText } from '@/components/experiments/hooks';
 import {
   AlignEndHorizontal,
   ChartPie,
   Clock,
   Eye,
+  Flag,
   Flame,
+  FlaskConical,
   Sheet,
   Tag,
   User,
@@ -16,6 +19,7 @@ import { useNavigation } from './useNavigation';
 
 export function useWebsiteNavItems(websiteId: string) {
   const { t, labels } = useMessages();
+  const text = useExperimentText();
   const { pathname, renderUrl } = useNavigation();
   const resetParams = {
     search: undefined,
@@ -88,6 +92,18 @@ export function useWebsiteNavItems(websiteId: string) {
           label: t(labels.goals),
           icon: <Target />,
           path: renderPath('/goals'),
+        },
+        {
+          id: 'experiments',
+          label: text.experiments,
+          icon: <FlaskConical />,
+          path: renderPath('/experiments'),
+        },
+        {
+          id: 'flags',
+          label: text.flags,
+          icon: <Flag />,
+          path: renderPath('/flags'),
         },
         {
           id: 'funnel',
