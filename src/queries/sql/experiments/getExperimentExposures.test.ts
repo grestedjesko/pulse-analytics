@@ -84,7 +84,12 @@ describe.runIf(DATABASE_URL)('experiment exposures (Postgres)', () => {
     await expose({ person: 'carol', variation: 'new-packages', at: '2026-10-05T10:00:00Z' });
     // ignored: before the window, another experiment, no person, another website
     await expose({ person: 'dave', variation: 'control', at: '2026-09-30T10:00:00Z' });
-    await expose({ person: 'erin', experiment: 'other', variation: 'b', at: '2026-10-02T10:00:00Z' });
+    await expose({
+      person: 'erin',
+      experiment: 'other',
+      variation: 'b',
+      at: '2026-10-02T10:00:00Z',
+    });
     await expose({ person: null, variation: 'control', at: '2026-10-02T10:00:00Z' });
     await expose({
       website: OTHER_WEBSITE,
