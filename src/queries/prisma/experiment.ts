@@ -1,0 +1,73 @@
+import type { Prisma } from '@/generated/prisma/client';
+import prisma from '@/lib/prisma';
+
+export async function getWebsiteFlags(websiteId: string) {
+  return prisma.client.featureFlag.findMany({
+    where: { websiteId },
+    include: { experiments: true },
+    orderBy: { createdAt: 'asc' },
+  });
+}
+
+export async function getWebsiteFlag(websiteId: string, flagId: string) {
+  return prisma.client.featureFlag.findFirst({
+    where: { id: flagId, websiteId },
+    include: { experiments: true },
+  });
+}
+
+export async function getWebsiteFlagByKey(websiteId: string, key: string) {
+  return prisma.client.featureFlag.findFirst({ where: { websiteId, key } });
+}
+
+export async function createFlag(data: Prisma.FeatureFlagUncheckedCreateInput) {
+  return prisma.client.featureFlag.create({ data });
+}
+
+export async function updateFlag(flagId: string, data: Prisma.FeatureFlagUpdateInput) {
+  return prisma.client.featureFlag.update({ where: { id: flagId }, data });
+}
+
+export async function deleteFlag(flagId: string) {
+  return prisma.client.featureFlag.delete({ where: { id: flagId } });
+}
+
+export async function getWebsiteExperiments(websiteId: string) {
+  return prisma.client.experiment.findMany({
+    where: { websiteId },
+    include: { flag: true },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export async function getWebsiteExperiment(websiteId: string, experimentId: string) {
+  return prisma.client.experiment.findFirst({
+    where: { id: experimentId, websiteId },
+    include: { flag: true },
+  });
+}
+
+export async function getWebsiteExperimentByKey(websiteId: string, key: string) {
+  return prisma.client.experiment.findFirst({ where: { websiteId, key } });
+}
+
+export async function getActiveFlagExperiment(flagId: string) {
+  return prisma.client.experiment.findFirst({
+    where: { flagId, status: { in: ['running', 'paused'] } },
+  });
+}
+
+export async function createExperiment(data: Prisma.ExperimentUncheckedCreateInput) {
+  return prisma.client.experiment.create({ data });
+}
+
+export async function updateExperiment(
+  experimentId: string,
+  data: Prisma.ExperimentUncheckedUpdateInput,
+) {
+  return prisma.client.experiment.update({ where: { id: experimentId }, data });
+}
+
+export async function deleteExperiment(experimentId: string) {
+  return prisma.client.experiment.delete({ where: { id: experimentId } });
+}
