@@ -138,7 +138,12 @@ test('a stats engine failure is reported as 502 with its message', async () => {
   const response = await GET(request(), { params });
 
   expect(response.status).toBe(502);
-  expect((await response.json()).error).toBe('Stats engine returned 400: bad input');
+  // Same error shape as the other API responses, which the UI reads as error.message.
+  expect((await response.json()).error).toEqual({
+    message: 'Stats engine returned 400: bad input',
+    code: 'stats-engine',
+    status: 502,
+  });
   expect(createSnapshotMock).not.toHaveBeenCalled();
 });
 

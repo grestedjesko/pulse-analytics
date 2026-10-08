@@ -75,7 +75,10 @@ export async function GET(
     return json({ snapshot });
   } catch (e) {
     if (e instanceof StatsEngineError) {
-      return Response.json({ error: e.message }, { status: 502 });
+      return Response.json(
+        { error: { message: e.message, code: 'stats-engine', status: 502 } },
+        { status: 502 },
+      );
     }
     throw e;
   }
