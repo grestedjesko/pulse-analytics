@@ -46,17 +46,21 @@ export function useExperimentResultsQuery(
   websiteId: string,
   experimentId: string,
   refresh: number,
+  dimension?: string,
 ) {
   const { get, useQuery } = useApi();
   const { modified } = useModified('experiments');
 
   return useQuery({
-    queryKey: ['website:experiment:results', { websiteId, experimentId, modified, refresh }],
+    queryKey: [
+      'website:experiment:results',
+      { websiteId, experimentId, modified, refresh, dimension },
+    ],
     queryFn: () =>
-      get(
-        `/websites/${websiteId}/experiments/${experimentId}/results`,
-        refresh ? { refresh: 1 } : undefined,
-      ),
+      get(`/websites/${websiteId}/experiments/${experimentId}/results`, {
+        ...(refresh && { refresh: 1 }),
+        ...(dimension && { dimension }),
+      }),
     enabled: !!websiteId && !!experimentId,
   });
 }

@@ -1,4 +1,4 @@
-import { Button, Column, Heading, Icon, Row, Text } from '@umami/react-zen';
+import { Box, Button, Column, Heading, Icon, ListItem, Row, Select, Text } from '@umami/react-zen';
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import Link from '@/components/common/Link';
@@ -9,20 +9,31 @@ import {
   useExperimentText,
   useVariationRecordingsQuery,
 } from '@/components/experiments/hooks';
+import { useFormat } from '@/components/hooks/useFormat';
 import { useModified } from '@/components/hooks/useModified';
 import { useNavigation } from '@/components/hooks/useNavigation';
 import { AlertTriangle, RefreshCw } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
 import {
   buildMetricViews,
+  dimensionValues,
   hasSampleRatioMismatch,
   type MetricView,
   type VariationView,
 } from '@/lib/experiments/present';
+import type { ExperimentDimension } from '@/lib/experiments/rules';
 import type { ExperimentRecord } from '../ExperimentEditForm';
 import styles from './ExperimentResults.module.css';
 
 const ROLE_ORDER = { primary: 0, secondary: 1, guardrail: 2 };
+
+const ALL = 'all';
+
+const DIMENSION_LABELS = {
+  os: 'dimensionOs',
+  country: 'dimensionCountry',
+  device: 'dimensionDevice',
+} as const satisfies Record<ExperimentDimension, string>;
 
 const seriesColor = (index: number) => `var(--series-${(index % 4) + 1})`;
 
@@ -307,6 +318,37 @@ function Exposures({
   );
 }
 
+function SliceHeading({
+  dimension,
+  value,
+  srm,
+}: {
+  dimension: ExperimentDimension;
+  value: string;
+  srm: number | null;
+}) {
+  const text = useExperimentText();
+  const { formatValue } = useFormat();
+
+  return (
+    <Row alignItems="center" gap="3">
+      <Text weight="bold">
+        {value === '(unknown)' ? text.unknownValue : formatValue(value, dimension)}
+      </Text>
+      {hasSampleRatioMismatch(srm) && (
+        <Row alignItems="center" gap="1">
+          <Icon size="sm">
+            <AlertTriangle />
+          </Icon>
+          <Text color="muted">
+            {text.srmWarning} p = {srm?.toExponential(1)}
+          </Text>
+        </Row>
+      )}
+    </Row>
+  );
+}
+
 export function ExperimentResults({
   websiteId,
   experiment,
@@ -316,11 +358,19 @@ export function ExperimentResults({
 }) {
   const text = useExperimentText();
   const [refresh, setRefresh] = useState(0);
+  // Kept in the URL (?breakdown=os) so a breakdown can be shared as a link.
+  const { query, router, updateParams } = useNavigation();
+  const dimension =
+    query.breakdown in DIMENSION_LABELS ? (query.breakdown as ExperimentDimension) : undefined;
+  const breakdown = dimension ?? ALL;
+  const setBreakdown = (value: string) =>
+    router.replace(updateParams({ breakdown: value === ALL ? undefined : value }));
   const { touch } = useModified();
   const { data, isLoading, isFetching, error } = useExperimentResultsQuery(
     websiteId,
     experiment.id,
     refresh,
+    dimension,
   );
   const snapshot = data?.snapshot;
 
@@ -332,11 +382,16 @@ export function ExperimentResults({
     );
   }
 
-  const views = snapshot
-    ? buildMetricViews(experiment, snapshot.results).sort(
-        (a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role],
-      )
-    : [];
+  const viewsOf = (value?: string) =>
+    buildMetricViews(experiment, snapshot.results, value).sort(
+      (a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role],
+    );
+  const views = snapshot ? viewsOf() : [];
+  // With a breakdown: the views of every dimension value, largest first.
+  const slices =
+    snapshot && dimension
+      ? dimensionValues(snapshot.results).map(value => ({ value, views: viewsOf(value) }))
+      : [];
   const total = snapshot
     ? Object.values(snapshot.exposures.variations as Record<string, number>).reduce(
         (sum, n) => sum + n,
@@ -346,10 +401,22 @@ export function ExperimentResults({
 
   return (
     <div className={styles.root}>
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-        {snapshot && (
-          <Column gap="4">
-            <Row justifyContent="space-between" alignItems="center">
+      <Column gap="4">
+        <Row justifyContent="space-between" alignItems="center" gap="3" wrap="wrap">
+          <Row alignItems="center" gap="3">
+            <Text color="muted">{text.breakdown}</Text>
+            <Box minWidth="200px">
+              <Select value={breakdown} onChange={(value: any) => setBreakdown(String(value))}>
+                {[ALL, ...Object.keys(DIMENSION_LABELS)].map(id => (
+                  <ListItem key={id} id={id}>
+                    {id === ALL ? text.breakdownAll : text[DIMENSION_LABELS[id]]}
+                  </ListItem>
+                ))}
+              </Select>
+            </Box>
+          </Row>
+          {snapshot && (
+            <Row alignItems="center" gap="3">
               <Text color="muted">
                 {text.updated}: {new Date(snapshot.createdAt).toLocaleString()} · {text.engine}
               </Text>
@@ -367,40 +434,62 @@ export function ExperimentResults({
                 <Text>{text.refresh}</Text>
               </Button>
             </Row>
-            <Panel>
-              <Exposures
-                websiteId={websiteId}
-                experiment={experiment}
-                exposures={snapshot.exposures}
-                srm={views[0]?.srm ?? null}
-              />
-            </Panel>
-            {total === 0 && <Text color="muted">{text.noParticipantsYet}</Text>}
-            {total > 0 && views.length === 0 && <Text color="muted">{text.noMetrics}</Text>}
-            {views.map(view => (
-              <Panel key={view.id}>
-                <Column gap="3">
-                  <Row alignItems="baseline" gap="3">
-                    <Heading size="lg">{view.name}</Heading>
-                    <Text color="muted">
-                      {text[view.role]}
-                      {view.inverse ? ` · ${text.lowerIsBetter}` : ''}
-                    </Text>
-                  </Row>
-                  {view.error ? (
-                    <Text color="muted">{view.error}</Text>
-                  ) : (
-                    <>
-                      <MetricTable view={view} />
-                      {view.kind === 'funnel' && <FunnelChart view={view} />}
-                    </>
-                  )}
-                </Column>
+          )}
+        </Row>
+        <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+          {snapshot && (
+            <Column gap="4">
+              <Panel>
+                <Exposures
+                  websiteId={websiteId}
+                  experiment={experiment}
+                  exposures={snapshot.exposures}
+                  srm={dimension ? null : (views[0]?.srm ?? null)}
+                />
               </Panel>
-            ))}
-          </Column>
-        )}
-      </LoadingPanel>
+              {total === 0 && <Text color="muted">{text.noParticipantsYet}</Text>}
+              {total > 0 && views.length === 0 && <Text color="muted">{text.noMetrics}</Text>}
+              {views.map(view => (
+                <Panel key={view.id}>
+                  <Column gap="3">
+                    <Row alignItems="baseline" gap="3">
+                      <Heading size="lg">{view.name}</Heading>
+                      <Text color="muted">
+                        {text[view.role]}
+                        {view.inverse ? ` · ${text.lowerIsBetter}` : ''}
+                      </Text>
+                    </Row>
+                    {view.error ? (
+                      <Text color="muted">{view.error}</Text>
+                    ) : dimension ? (
+                      slices.map(slice => {
+                        const sliceView = slice.views.find(v => v.id === view.id);
+                        return (
+                          sliceView && (
+                            <Column key={slice.value} gap="2">
+                              <SliceHeading
+                                dimension={dimension}
+                                value={slice.value}
+                                srm={sliceView.srm}
+                              />
+                              <MetricTable view={sliceView} />
+                            </Column>
+                          )
+                        );
+                      })
+                    ) : (
+                      <>
+                        <MetricTable view={view} />
+                        {view.kind === 'funnel' && <FunnelChart view={view} />}
+                      </>
+                    )}
+                  </Column>
+                </Panel>
+              ))}
+            </Column>
+          )}
+        </LoadingPanel>
+      </Column>
     </div>
   );
 }
