@@ -1,10 +1,18 @@
 import { Button, Column, Heading, Icon, Row, Text } from '@umami/react-zen';
+import { Play } from 'lucide-react';
 import { useState } from 'react';
+import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
-import { useExperimentResultsQuery, useExperimentText } from '@/components/experiments/hooks';
+import {
+  useExperimentResultsQuery,
+  useExperimentText,
+  useVariationRecordingsQuery,
+} from '@/components/experiments/hooks';
 import { useModified } from '@/components/hooks/useModified';
+import { useNavigation } from '@/components/hooks/useNavigation';
 import { AlertTriangle, RefreshCw } from '@/components/icons';
+import { DialogButton } from '@/components/input/DialogButton';
 import {
   buildMetricViews,
   hasSampleRatioMismatch,
@@ -179,11 +187,57 @@ function FunnelChart({ view }: { view: MetricView }) {
   );
 }
 
+function VariationRecordings({
+  websiteId,
+  experimentId,
+  variation,
+}: {
+  websiteId: string;
+  experimentId: string;
+  variation: string;
+}) {
+  const text = useExperimentText();
+  const { renderUrl } = useNavigation();
+  const { data, isLoading, isFetching, error } = useVariationRecordingsQuery(
+    websiteId,
+    experimentId,
+    variation,
+  );
+  const recordings: { id: string; distinctId: string; startedAt: string }[] = data?.data ?? [];
+
+  return (
+    <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
+      {recordings.length === 0 ? (
+        <Text color="muted">{text.noRecordings}</Text>
+      ) : (
+        <Column gap="2">
+          {recordings.map(recording => (
+            <Link
+              key={recording.id}
+              href={renderUrl(`/websites/${websiteId}/replays/${recording.id}`)}
+            >
+              <Row alignItems="center" gap="3">
+                <Icon size="sm">
+                  <Play />
+                </Icon>
+                <Text weight="bold">{recording.distinctId}</Text>
+                <Text color="muted">{new Date(recording.startedAt).toLocaleString()}</Text>
+              </Row>
+            </Link>
+          ))}
+        </Column>
+      )}
+    </LoadingPanel>
+  );
+}
+
 function Exposures({
+  websiteId,
   experiment,
   exposures,
   srm,
 }: {
+  websiteId: string;
   experiment: ExperimentRecord;
   exposures: { variations: Record<string, number>; multipleExposures: number };
   srm: number | null;
@@ -217,6 +271,21 @@ function Exposures({
               {variation.name}: {counts[index].toLocaleString()} (
               {total ? percent(counts[index] / total, 1) : '—'})
             </Text>
+            <DialogButton
+              variant="quiet"
+              icon={<Play />}
+              label={text.recordings}
+              title={`${text.recordings}: ${variation.name}`}
+              width="560px"
+            >
+              {() => (
+                <VariationRecordings
+                  websiteId={websiteId}
+                  experimentId={experiment.id}
+                  variation={variation.key}
+                />
+              )}
+            </DialogButton>
           </Row>
         ))}
         {exposures.multipleExposures > 0 && (
@@ -300,6 +369,7 @@ export function ExperimentResults({
             </Row>
             <Panel>
               <Exposures
+                websiteId={websiteId}
                 experiment={experiment}
                 exposures={snapshot.exposures}
                 srm={views[0]?.srm ?? null}

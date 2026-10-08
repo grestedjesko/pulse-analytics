@@ -60,3 +60,18 @@ export function useExperimentResultsQuery(
     enabled: !!websiteId && !!experimentId,
   });
 }
+
+export function useVariationRecordingsQuery(
+  websiteId: string,
+  experimentId: string,
+  variation: string,
+) {
+  const { get, useQuery } = useApi();
+
+  return useQuery({
+    queryKey: ['website:experiment:recordings', { websiteId, experimentId, variation }],
+    queryFn: () =>
+      get(`/websites/${websiteId}/experiments/${experimentId}/recordings`, { variation }),
+    enabled: !!websiteId && !!experimentId && !!variation,
+  });
+}
