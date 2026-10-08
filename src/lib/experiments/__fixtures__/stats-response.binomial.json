@@ -1,0 +1,82 @@
+{
+  "results": [
+    {
+      "metric": "paid",
+      "analyses": [
+        {
+          "unknownVariations": [],
+          "multipleExposures": 0.0,
+          "dimensions": [
+            {
+              "dimension": "",
+              "srm": 0.11510021583257042,
+              "variations": [
+                {
+                  "cr": 0.3269230769230769,
+                  "value": 34.0,
+                  "users": 104.0,
+                  "denominator": 0.0,
+                  "stats": {
+                    "users": 104,
+                    "count": 104,
+                    "stddev": 0.46908888144809496,
+                    "mean": 0.3269230769230769
+                  },
+                  "supplementalResults": {
+                    "cupedUnadjusted": null,
+                    "uncapped": null,
+                    "flatPrior": null,
+                    "unstratified": null,
+                    "noVarianceReduction": null
+                  }
+                },
+                {
+                  "cr": 0.1875,
+                  "value": 24.0,
+                  "users": 128.0,
+                  "denominator": 0.0,
+                  "stats": {
+                    "users": 128,
+                    "count": 128,
+                    "stddev": 0.3903123748998999,
+                    "mean": 0.1875
+                  },
+                  "expected": -0.4264705882352941,
+                  "ci": [
+                    -0.6868405393026622,
+                    -0.16610063716792606
+                  ],
+                  "uplift": {
+                    "dist": "normal",
+                    "mean": -0.4264705882352941,
+                    "stddev": 0.13284425281338486
+                  },
+                  "errorMessage": null,
+                  "chanceToWin": 0.0006629706612158189,
+                  "risk": [
+                    2.3684928494894555e-05,
+                    0.426494273163789
+                  ],
+                  "riskType": "relative",
+                  "realizedSettings": {
+                    "postStratificationApplied": false
+                  },
+                  "power": null,
+                  "supplementalResults": {
+                    "cupedUnadjusted": null,
+                    "uncapped": null,
+                    "flatPrior": null,
+                    "unstratified": null,
+                    "noVarianceReduction": null
+                  }
+                }
+              ]
+            }
+          ],
+          "error": null,
+          "traceback": null
+        }
+      ]
+    }
+  ]
+}
