@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest';
 import binomialResponse from './__fixtures__/stats-response.binomial.json';
-import { buildMetricViews, hasSampleRatioMismatch, SRM_THRESHOLD } from './present';
+import {
+  buildMetricViews,
+  dimensionValues,
+  hasSampleRatioMismatch,
+  SRM_THRESHOLD,
+} from './present';
 import { parseStatsResponse } from './stats';
 
 const variations = [
@@ -127,6 +132,44 @@ describe('buildMetricViews', () => {
     const [view] = buildMetricViews({ variations, metrics: [] } as any, [failed]);
 
     expect(view.error).toBe('boom');
+  });
+});
+
+// The same metric broken down by platform: one gbstats dimension per value.
+const slice = (dimension: string, users: number, srm: number) => ({
+  ...paid.dimensions[0],
+  dimension,
+  srm,
+  variations: paid.dimensions[0].variations.map(v => ({ ...v, users })),
+});
+
+const byPlatform = {
+  ...paid,
+  dimensions: [slice('Android', 40, 0.5), slice('iOS', 90, 0.0001), slice('(unknown)', 3, 0.9)],
+};
+
+describe('results by dimension', () => {
+  const experiment = {
+    variations,
+    metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }],
+  } as any;
+
+  test('lists the dimension values, largest first and unknown last', () => {
+    expect(dimensionValues([byPlatform])).toEqual(['iOS', 'Android', '(unknown)']);
+  });
+
+  test('shows the numbers and the SRM check of one dimension value', () => {
+    const [view] = buildMetricViews(experiment, [byPlatform], 'iOS');
+
+    expect(view.variations[0].users).toBe(90);
+    expect(view.srm).toBe(0.0001);
+  });
+
+  test('a value missing from a metric shows no numbers', () => {
+    const [view] = buildMetricViews(experiment, [byPlatform], 'KZ');
+
+    expect(view.variations[1].users).toBeUndefined();
+    expect(view.srm).toBeNull();
   });
 });
 
