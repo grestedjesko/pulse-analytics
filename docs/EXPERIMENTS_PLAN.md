@@ -67,14 +67,17 @@
 
 ## Фаза 3. Флаги и эксперименты: данные и SDK — High
 
-- [ ] Таблицы `feature_flag`, `experiment` (статусы `draft → running → paused → completed`,
-      победитель, фазы), `experiment_metric`, `experiment_snapshot`.
-- [ ] `GET /api/features/[clientKey]` в формате GrowthBook SDK (`hashAttribute: id`,
-      `hashVersion: 2`, `seed` = ключ эксперимента), CORS и кэш как у `/api/send`.
-- [ ] CRUD: `/api/websites/[websiteId]/flags`, `/experiments`.
-- [ ] Запрет менять варианты и веса у запущенного эксперимента (только новая фаза).
-- [ ] Проверка официальным `@growthbook/growthbook`: читает конфигурацию, распределение
-      соответствует весам, вариант стабилен.
+- [x] Таблицы `feature_flag`, `experiment` (миграция `pulse_01_feature_flags_experiments`;
+      статусы `draft → running ⇄ paused → completed`, победитель, фаза). Метрики и снимки
+      результатов — в фазе 5.
+- [x] `GET /api/features/[clientKey]` (ключ клиента = id сайта) в формате GrowthBook SDK
+      (`hashAttribute: id`, `hashVersion: 2`, `seed` = ключ эксперимента), CORS открыт, кэш 30 с.
+- [x] API: `/api/websites/[websiteId]/flags[/flagId]`, `/experiments[/experimentId]`,
+      `/experiments/[experimentId]/status`. Ключ флага неизменяем; флаг с экспериментами не
+      удаляется; удаляются только черновики; один активный эксперимент на флаг.
+- [x] Запрет менять ключ, охват, флаг, варианты и веса у начатого эксперимента.
+- [x] Проверка официальным `@growthbook/growthbook` 1.8.0 и сквозной сценарий через HTTP
+      на dev-сервере. Отчёт: `docs/tdd/phase-3-flags-experiments.tdd.md`.
 
 ## Фаза 4. Экспозиции — Low
 
