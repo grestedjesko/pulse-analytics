@@ -12,8 +12,12 @@ import { addCustomEvent, record } from 'rrweb';
 
   const website = config('website-id');
   const hostUrl = config('host-url');
+  const excludeHash = config('exclude-hash') === 'true';
 
   if (!website) return;
+
+  const stripHash = href => (excludeHash ? href.split('#')[0] : href);
+  const getHref = () => stripHash(location.href);
 
   const host =
     hostUrl || '__COLLECT_API_HOST__' || currentScript.src.split('/').slice(0, -1).join('/');
@@ -28,6 +32,7 @@ import { addCustomEvent, record } from 'rrweb';
   const REPLAY_FRAGMENT_TOTAL_PLACEHOLDER = 999999999;
   const RRWEB_EVENT_TYPE = {
     FullSnapshot: 2,
+    Meta: 4,
   };
   const HEATMAP_FLUSH_EVENT_COUNT = 20;
   const HEATMAP_FLUSH_INTERVAL = 5000;
@@ -438,6 +443,10 @@ import { addCustomEvent, record } from 'rrweb';
       emit(event) {
         if (replayStopped) return;
 
+        if (event.type === RRWEB_EVENT_TYPE.Meta && event.data?.href) {
+          event.data.href = stripHash(event.data.href);
+        }
+
         if (Date.now() - replayStartTime > maxDuration) {
           stopReplay();
           return;
@@ -506,7 +515,7 @@ import { addCustomEvent, record } from 'rrweb';
     heatmapStarted = true;
 
     const { computePageMetrics, computeScrollPct } = createPageMetrics();
-    let scrollUrl = location.href;
+    let scrollUrl = getHref();
     let maxScrollPct = 0;
     let lastFlushedScrollPct = 0;
     let scrollTimer = null;
@@ -555,7 +564,7 @@ import { addCustomEvent, record } from 'rrweb';
 
       queueHeatmapEvent({
         type: 'click',
-        url: location.href,
+        url: getHref(),
         x: Math.round(event.clientX),
         y: Math.round(event.clientY),
         pageX: Math.round(pageX),
@@ -583,10 +592,10 @@ import { addCustomEvent, record } from 'rrweb';
     };
 
     const onUrlChange = () => {
-      if (location.href === scrollUrl) return;
+      if (getHref() === scrollUrl) return;
 
       flushScroll();
-      scrollUrl = location.href;
+      scrollUrl = getHref();
       lastFlushedScrollPct = 0;
 
       if (replayStopFn && !replayStopped) {
