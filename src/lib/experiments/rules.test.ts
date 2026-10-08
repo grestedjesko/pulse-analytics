@@ -4,6 +4,7 @@ import {
   ExperimentRuleError,
   experimentInputSchema,
   flagInputSchema,
+  metricSchema,
   transitionExperiment,
 } from './rules';
 
@@ -174,5 +175,80 @@ describe('assertExperimentEditable', () => {
         variations: structuredClone(variations),
       }),
     ).not.toThrow();
+  });
+});
+
+describe('metricSchema', () => {
+  test.each([
+    { id: 'paid', name: 'Paid', type: 'event', event: 'payment_completed' },
+    { id: 'opened', name: 'Opened top-up', type: 'path', path: '/topup' },
+    {
+      id: 'revenue',
+      name: 'Revenue',
+      type: 'value',
+      event: 'payment_completed',
+      property: 'amount',
+    },
+    {
+      id: 'checkout',
+      name: 'Checkout',
+      type: 'funnel',
+      steps: [
+        { type: 'event', value: 'purchase_modal_opened' },
+        { type: 'event', value: 'packet_selected' },
+        { type: 'event', value: 'payment_completed' },
+      ],
+    },
+  ])('accepts a $type metric', metric => {
+    expect(metricSchema.safeParse(metric).success).toBe(true);
+  });
+
+  test('defaults the role to secondary', () => {
+    const metric = metricSchema.parse({ id: 'paid', name: 'Paid', type: 'event', event: 'x' });
+
+    expect(metric.role).toBe('secondary');
+  });
+
+  test('requires the field that defines the metric', () => {
+    expect(metricSchema.safeParse({ id: 'paid', name: 'Paid', type: 'event' }).success).toBe(false);
+    expect(
+      metricSchema.safeParse({ id: 'rev', name: 'Revenue', type: 'value', event: 'x' }).success,
+    ).toBe(false);
+  });
+
+  test('a funnel needs at least two steps', () => {
+    const oneStep = {
+      id: 'f',
+      name: 'F',
+      type: 'funnel',
+      steps: [{ type: 'event', value: 'a' }],
+    };
+
+    expect(metricSchema.safeParse(oneStep).success).toBe(false);
+  });
+
+  test('event names fit the Umami event_name column', () => {
+    const long = { id: 'paid', name: 'Paid', type: 'event', event: 'e'.repeat(51) };
+
+    expect(metricSchema.safeParse(long).success).toBe(false);
+  });
+});
+
+describe('experiment metrics', () => {
+  const base = { key: 'topup-packages', name: 'Top-up', coverage: 1, variations };
+  const paid = { id: 'paid', name: 'Paid', type: 'event', event: 'payment_completed' };
+
+  test('an experiment can list its metrics', () => {
+    expect(experimentInputSchema.safeParse({ ...base, metrics: [paid] }).success).toBe(true);
+  });
+
+  test('metric ids are unique within an experiment', () => {
+    expect(experimentInputSchema.safeParse({ ...base, metrics: [paid, paid] }).success).toBe(false);
+  });
+
+  test('metrics can be added after the start', () => {
+    const running = { ...draft, status: 'running' as const };
+
+    expect(() => assertExperimentEditable(running, { metrics: [paid] })).not.toThrow();
   });
 });
