@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   getExperimentMock.mockResolvedValue(running as any);
   analyzeMock.mockResolvedValue(computed as any);
-  createSnapshotMock.mockImplementation(async (data: any) => ({ id: 'snap-new', ...data }));
+  createSnapshotMock.mockImplementation(async (data: any) => ({ ...data, id: 'snap-new' }));
 });
 
 test('returns a recent snapshot without recomputing', async () => {
