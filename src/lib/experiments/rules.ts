@@ -31,6 +31,46 @@ const variationSchema = z.object({
   weight: z.number().positive(),
 });
 
+// Umami limits: website_event.event_name is varchar(50), url_path and
+// event_data.data_key are varchar(500).
+const eventName = z.string().min(1).max(50);
+const urlPath = z.string().min(1).max(500);
+
+const metricBase = {
+  id: keySchema,
+  name: z.string().min(1).max(200),
+  role: z.enum(['primary', 'secondary', 'guardrail']).default('secondary'),
+  // Lower is better (e.g. errors, cancellations).
+  inverse: z.boolean().optional(),
+};
+
+const funnelStepSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('event'), value: eventName }),
+  z.object({ type: z.literal('path'), value: urlPath }),
+]);
+
+export const metricSchema = z.discriminatedUnion('type', [
+  // Share of participants who did the event after their first exposure.
+  z.object({ ...metricBase, type: z.literal('event'), event: eventName }),
+  // Share of participants who viewed the page after their first exposure.
+  z.object({ ...metricBase, type: z.literal('path'), path: urlPath }),
+  // Sum per participant of a numeric event property, e.g. revenue.
+  z.object({
+    ...metricBase,
+    type: z.literal('value'),
+    event: eventName,
+    property: z.string().min(1).max(500),
+  }),
+  // Share of participants who completed every step in order.
+  z.object({
+    ...metricBase,
+    type: z.literal('funnel'),
+    steps: z.array(funnelStepSchema).min(2).max(10),
+  }),
+]);
+
+export type MetricDefinition = z.infer<typeof metricSchema>;
+
 export const experimentInputSchema = z.object({
   key: keySchema,
   name: z.string().min(1).max(200),
@@ -42,6 +82,13 @@ export const experimentInputSchema = z.object({
     .refine(list => new Set(list.map(v => v.key)).size === list.length, {
       message: 'Variation keys must be unique.',
     }),
+  metrics: z
+    .array(metricSchema)
+    .max(20)
+    .refine(list => new Set(list.map(m => m.id)).size === list.length, {
+      message: 'Metric ids must be unique.',
+    })
+    .optional(),
 });
 
 interface ExperimentState {
