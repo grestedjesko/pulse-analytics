@@ -192,13 +192,15 @@ describe('buildFeaturePayload', () => {
 });
 
 describe('toFlagDefinitions', () => {
-  const row = (overrides: Record<string, unknown>) => ({
+  type ExperimentRow = Parameters<typeof toFlagDefinitions>[0][number]['experiments'][number];
+
+  const row = (overrides: Partial<ExperimentRow>): ExperimentRow => ({
     ...experiment,
     endedAt: null,
     ...overrides,
   });
 
-  const flagRow = (experiments: Record<string, unknown>[]) => ({
+  const flagRow = (experiments: ExperimentRow[]) => ({
     key: 'topup-packages',
     enabled: true,
     defaultValue: 'old',

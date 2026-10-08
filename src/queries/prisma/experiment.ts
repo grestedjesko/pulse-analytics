@@ -1,5 +1,12 @@
-import type { Prisma } from '@/generated/prisma/client';
+import { Prisma } from '@/generated/prisma/client';
 import prisma from '@/lib/prisma';
+
+// Nullable JSON columns need Prisma.DbNull instead of a plain null.
+type WithNullableRollout<T> = Omit<T, 'rollout'> & { rollout?: unknown };
+
+function rolloutValue(rollout: unknown) {
+  return rollout === null ? Prisma.DbNull : (rollout as Prisma.InputJsonValue | undefined);
+}
 
 export async function getWebsiteFlags(websiteId: string) {
   return prisma.client.featureFlag.findMany({
@@ -20,12 +27,22 @@ export async function getWebsiteFlagByKey(websiteId: string, key: string) {
   return prisma.client.featureFlag.findFirst({ where: { websiteId, key } });
 }
 
-export async function createFlag(data: Prisma.FeatureFlagUncheckedCreateInput) {
-  return prisma.client.featureFlag.create({ data });
+export async function createFlag(
+  data: WithNullableRollout<Prisma.FeatureFlagUncheckedCreateInput>,
+) {
+  return prisma.client.featureFlag.create({
+    data: { ...data, rollout: rolloutValue(data.rollout) },
+  });
 }
 
-export async function updateFlag(flagId: string, data: Prisma.FeatureFlagUpdateInput) {
-  return prisma.client.featureFlag.update({ where: { id: flagId }, data });
+export async function updateFlag(
+  flagId: string,
+  data: WithNullableRollout<Prisma.FeatureFlagUpdateInput>,
+) {
+  return prisma.client.featureFlag.update({
+    where: { id: flagId },
+    data: { ...data, rollout: rolloutValue(data.rollout) },
+  });
 }
 
 export async function deleteFlag(flagId: string) {
