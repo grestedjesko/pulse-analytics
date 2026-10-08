@@ -9,13 +9,25 @@ services:
       APP_SECRET: replace-me-with-a-random-string
       # Required for two-factor authentication, generate with: openssl rand -hex 32
       TWO_FACTOR_ENCRYPTION_KEY: replace-me-with-a-64-character-hex-string
+      STATS_URL: http://stats:8000
     depends_on:
       db:
+        condition: service_healthy
+      stats:
         condition: service_healthy
     init: true
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "curl http://localhost:3000/api/heartbeat"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+  stats:
+    # Experiment statistics engine (GrowthBook gbstats); internal network only.
+    build: ./stats
+    restart: always
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
       timeout: 5s
       retries: 5

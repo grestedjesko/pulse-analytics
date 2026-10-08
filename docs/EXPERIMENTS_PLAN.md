@@ -55,11 +55,15 @@
 
 ## Фаза 2. Статистический движок `stats` — Medium
 
-- [ ] Контейнер `stats/`: Python 3.11, `gbstats` (версия зафиксирована), `POST /analyze` →
-      `process_experiment_results`. Только внутренняя сеть.
-- [ ] Клиент `src/lib/experiments/stats.ts`: сборка `analyses`/`metrics`/`query_results`, разбор ответа.
-- [ ] Сервис `stats` в docker-compose, `STATS_URL`.
-- [ ] Проверка: тесты обёртки против прямого вызова `gbstats`; эталонные результаты для известных входов.
+- [x] Контейнер `stats/`: Python 3.11, `gbstats` из релиза GrowthBook v5.1.0 (PyPI-версия
+      0.8.0 от 2024 г. устарела), `POST /analyze` → `process_experiment_results`,
+      `GET /health`. Строгая проверка имён полей: `gbstats` молча игнорирует незнакомые.
+- [x] Клиент `src/lib/experiments/stats.ts`: сборка `analyses`/`metrics`/`query_results`, разбор ответа.
+- [x] Сервис `stats` в docker-compose, `STATS_URL` (локально — контейнер `pulse-stats` на :18765).
+- [x] Проверка: 11 тестов обёртки (паритет с прямым вызовом `gbstats`) и 17 тестов клиента
+      (включая живой контейнер). Движок воспроизводит результат PostHog для 34/104 против
+      24/128: дельта −42,65%, интервал [−68,68%; −16,61%], вероятность победы < 0,1%.
+      Отчёт: `docs/tdd/phase-2-stats.tdd.md`.
 
 ## Фаза 3. Флаги и эксперименты: данные и SDK — High
 
