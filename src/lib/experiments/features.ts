@@ -88,3 +88,43 @@ export function buildFeaturePayload(flags: FlagDefinition[]) {
     dateUpdated: new Date().toISOString(),
   };
 }
+
+interface ExperimentRow extends ExperimentDefinition {
+  endedAt: Date | null;
+}
+
+interface FlagRow {
+  key: string;
+  enabled: boolean;
+  defaultValue: unknown;
+  rollout: FlagDefinition['rollout'];
+  experiments: ExperimentRow[];
+}
+
+// The experiment that currently decides what a flag serves: the active one
+// (running or paused), otherwise the latest completed one that has a winner.
+function governingExperiment(experiments: ExperimentRow[]): ExperimentDefinition | null {
+  const active = experiments.find(e => e.status === 'running' || e.status === 'paused');
+
+  const winner = experiments
+    .filter(e => e.status === 'completed' && e.winner)
+    .sort((a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0))[0];
+
+  const chosen = active ?? winner;
+
+  if (!chosen) return null;
+
+  const { key, name, status, phase, coverage, winner: winnerKey, variations } = chosen;
+
+  return { key, name, status, phase, coverage, winner: winnerKey, variations };
+}
+
+export function toFlagDefinitions(flags: FlagRow[]): FlagDefinition[] {
+  return flags.map(({ key, enabled, defaultValue, rollout, experiments }) => ({
+    key,
+    enabled,
+    defaultValue,
+    rollout,
+    experiment: governingExperiment(experiments),
+  }));
+}
