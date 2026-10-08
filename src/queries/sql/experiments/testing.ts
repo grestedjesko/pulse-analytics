@@ -23,6 +23,7 @@ export async function insertEvent(
     path = '/',
     at,
     data = {},
+    session: attributes = {},
   }: {
     website: string;
     person: string | null;
@@ -30,14 +31,22 @@ export async function insertEvent(
     path?: string;
     at: string;
     data?: Record<string, string | number>;
+    session?: { os?: string; country?: string; device?: string };
   },
 ) {
   const session = randomUUID();
   const event = randomUUID();
 
   await client.query(
-    'insert into session (session_id, website_id, distinct_id) values ($1, $2, $3)',
-    [session, website, person],
+    'insert into session (session_id, website_id, distinct_id, os, country, device) values ($1, $2, $3, $4, $5, $6)',
+    [
+      session,
+      website,
+      person,
+      attributes.os ?? null,
+      attributes.country ?? null,
+      attributes.device ?? null,
+    ],
   );
   await client.query(
     `insert into website_event (event_id, website_id, session_id, visit_id, url_path, event_type, event_name, created_at)
