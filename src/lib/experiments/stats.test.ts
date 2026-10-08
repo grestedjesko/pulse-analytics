@@ -117,9 +117,9 @@ describe('buildStatsRequest', () => {
   });
 
   test('rejects fewer than two variations', () => {
-    expect(() =>
-      buildStatsRequest({ ...analysis, variations: [analysis.variations[0]] }),
-    ).toThrow(/at least two variations/);
+    expect(() => buildStatsRequest({ ...analysis, variations: [analysis.variations[0]] })).toThrow(
+      /at least two variations/,
+    );
   });
 });
 
@@ -169,9 +169,9 @@ describe('parseStatsResponse', () => {
 
 describe('analyzeExperiment', () => {
   test('posts the payload to the stats service and parses the reply', async () => {
-    const fetchMock = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify(binomialResponse), { status: 200 }),
-    );
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(new Response(JSON.stringify(binomialResponse), { status: 200 }));
 
     const [metric] = await analyzeExperiment(analysis, {
       url: 'http://stats:8000',
