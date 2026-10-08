@@ -79,10 +79,10 @@ export function FlagsPage({ websiteId }: { websiteId: string }) {
             <Text color="muted">{text.noFlags}</Text>
           ) : (
             <DataTable data={flags}>
-              <DataColumn id="key" label={text.key}>
+              <DataColumn id="key" label={text.key} style={{ minWidth: 220 }}>
                 {(flag: FlagRow) => (
                   <Column gap="1">
-                    <Code>{flag.key}</Code>
+                    <Code style={{ whiteSpace: 'nowrap' }}>{flag.key}</Code>
                     {flag.description && <Text color="muted">{flag.description}</Text>}
                   </Column>
                 )}
