@@ -136,6 +136,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
+    "@growthbook/growthbook": "1.8.0",
     "@netlify/plugin-nextjs": "^5.15.13",
     "@rollup/plugin-commonjs": "^29.0.3",
     "@rollup/plugin-node-resolve": "^16.0.3",
