@@ -88,3 +88,16 @@ export async function updateExperiment(
 export async function deleteExperiment(experimentId: string) {
   return prisma.client.experiment.delete({ where: { id: experimentId } });
 }
+
+export async function getLatestExperimentSnapshot(experimentId: string) {
+  return prisma.client.experimentSnapshot.findFirst({
+    where: { experimentId },
+    orderBy: { createdAt: 'desc' },
+  });
+}
+
+export async function createExperimentSnapshot(
+  data: Prisma.ExperimentSnapshotUncheckedCreateInput,
+) {
+  return prisma.client.experimentSnapshot.create({ data });
+}
