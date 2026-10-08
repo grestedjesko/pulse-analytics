@@ -81,8 +81,12 @@
 
 ## Фаза 4. Экспозиции — Low
 
-- [ ] Событие `$experiment_viewed` с `experiment_id`, `variation_id` (из `trackingCallback`).
-- [ ] Первая экспозиция человека; видевшие несколько вариантов исключаются и считаются отдельно.
+- [x] Событие `$experiment_viewed` с `experiment_id`, `variation_id` (из `trackingCallback`);
+      проверено вживую через `/api/send` — ложится в `event_data` с этими ключами.
+- [x] Первая экспозиция человека; видевшие несколько вариантов исключаются и считаются отдельно
+      (`src/queries/sql/experiments/getExperimentExposures.ts`, CTE `exposures` для фазы 5).
+      Интеграционный тест на реальном Postgres в откатываемой транзакции
+      (`PULSE_TEST_DATABASE_URL`).
 
 ## Фаза 5. Расчёт результатов — High
 
