@@ -532,3 +532,54 @@ model AppSetting {
 
   @@map("app_setting")
 }
+
+// ---------------------------------------------------------------------------
+// pulse-analytics: feature flags and experiments (see docs/EXPERIMENTS_PLAN.md)
+// ---------------------------------------------------------------------------
+
+model FeatureFlag {
+  id           String    @id() @map("flag_id") @db.Uuid
+  websiteId    String    @map("website_id") @db.Uuid
+  key          String    @db.VarChar(100)
+  description  String?   @db.VarChar(500)
+  enabled      Boolean   @default(true)
+  defaultValue Json      @map("default_value")
+  // { value, percent } — serve `value` to `percent`% of people.
+  rollout      Json?
+  createdBy    String?   @map("created_by") @db.Uuid
+  createdAt    DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  experiments Experiment[]
+
+  @@unique([websiteId, key])
+  @@map("feature_flag")
+}
+
+model Experiment {
+  id         String    @id() @map("experiment_id") @db.Uuid
+  websiteId  String    @map("website_id") @db.Uuid
+  flagId     String    @map("flag_id") @db.Uuid
+  key        String    @db.VarChar(100)
+  name       String    @db.VarChar(200)
+  hypothesis String?   @db.VarChar(2000)
+  // draft | running | paused | completed
+  status     String    @default("draft") @db.VarChar(20)
+  // Share of people enrolled, 0..1.
+  coverage   Float     @default(1)
+  // [{ key, name, value, weight }]
+  variations Json
+  phase      Int       @default(0)
+  winner     String?   @db.VarChar(100)
+  startedAt  DateTime? @map("started_at") @db.Timestamptz(6)
+  endedAt    DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdBy  String?   @map("created_by") @db.Uuid
+  createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  flag FeatureFlag @relation(fields: [flagId], references: [id])
+
+  @@unique([websiteId, key])
+  @@index([flagId])
+  @@map("experiment")
+}
