@@ -571,15 +571,34 @@ model Experiment {
   variations Json
   phase      Int       @default(0)
   winner     String?   @db.VarChar(100)
+  // [{ id, name, type, role, ... }] — see metricSchema in src/lib/experiments/rules.ts
+  metrics    Json?
   startedAt  DateTime? @map("started_at") @db.Timestamptz(6)
   endedAt    DateTime? @map("ended_at") @db.Timestamptz(6)
   createdBy  String?   @map("created_by") @db.Uuid
   createdAt  DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt  DateTime? @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  flag FeatureFlag @relation(fields: [flagId], references: [id])
+  flag      FeatureFlag          @relation(fields: [flagId], references: [id])
+  snapshots ExperimentSnapshot[]
 
   @@unique([websiteId, key])
   @@index([flagId])
   @@map("experiment")
+}
+
+model ExperimentSnapshot {
+  id           String    @id() @map("snapshot_id") @db.Uuid
+  experimentId String    @map("experiment_id") @db.Uuid
+  // Analysis window and the gbstats results computed for it.
+  startDate    DateTime  @map("start_date") @db.Timestamptz(6)
+  endDate      DateTime  @map("end_date") @db.Timestamptz(6)
+  exposures    Json
+  results      Json
+  createdAt    DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  experiment Experiment @relation(fields: [experimentId], references: [id])
+
+  @@index([experimentId, createdAt])
+  @@map("experiment_snapshot")
 }
