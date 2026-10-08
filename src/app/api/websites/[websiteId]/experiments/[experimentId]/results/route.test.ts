@@ -76,13 +76,35 @@ test('computes and stores a snapshot when there is none', async () => {
   const body = await response.json();
 
   expect(response.status).toBe(200);
-  expect(analyzeMock).toHaveBeenCalledWith(running);
+  expect(analyzeMock.mock.calls[0][0]).toEqual(running);
   expect(createSnapshotMock).toHaveBeenCalledWith({
     id: expect.any(String),
     experimentId: 'exp-1',
     ...computed,
   });
   expect(body.snapshot.id).toBe('snap-new');
+});
+
+test('overall results use the overall snapshot', async () => {
+  allow();
+  latestSnapshotMock.mockResolvedValue(null);
+
+  await GET(request(), { params });
+
+  expect(latestSnapshotMock).toHaveBeenCalledWith('exp-1', null);
+  expect(analyzeMock.mock.calls[0][2]).toBeUndefined();
+});
+
+test('dimension=os computes and caches a breakdown by platform', async () => {
+  allow({ dimension: 'os' });
+  latestSnapshotMock.mockResolvedValue(null);
+  analyzeMock.mockResolvedValue({ ...computed, dimension: 'os' } as any);
+
+  await GET(request(), { params });
+
+  expect(latestSnapshotMock).toHaveBeenCalledWith('exp-1', 'os');
+  expect(analyzeMock).toHaveBeenCalledWith(running, expect.any(Date), 'os');
+  expect(createSnapshotMock.mock.calls[0][0]).toMatchObject({ dimension: 'os' });
 });
 
 test('recomputes a snapshot older than an hour', async () => {

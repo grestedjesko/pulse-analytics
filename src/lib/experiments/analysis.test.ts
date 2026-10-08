@@ -148,6 +148,21 @@ describe('analyzeExperimentRun', () => {
     expect(snapshot.results).toEqual([]);
   });
 
+  test('breaks every metric down by a dimension', async () => {
+    const snapshot = await analyzeExperimentRun(experiment as any, NOW, 'os');
+
+    expect(aggregatesMock.mock.calls.map(call => call[5])).toEqual(['os', 'os', 'os']);
+    expect(analyzeMock.mock.calls[0][0].dimension).toBe('os');
+    expect(snapshot.dimension).toBe('os');
+  });
+
+  test('without a dimension the results are overall', async () => {
+    const snapshot = await analyzeExperimentRun(experiment as any, NOW);
+
+    expect(analyzeMock.mock.calls[0][0].dimension).toBeUndefined();
+    expect(snapshot.dimension).toBeNull();
+  });
+
   test('refuses an experiment that has not started', async () => {
     await expect(
       analyzeExperimentRun({ ...experiment, startedAt: null } as any, NOW),
