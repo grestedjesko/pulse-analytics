@@ -1,5 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import { formatFlagValue, parseFlagValue } from './values';
+import {
+  assignMetricIds,
+  formatFlagValue,
+  formatFunnelSteps,
+  parseFlagValue,
+  parseFunnelSteps,
+} from './values';
 
 describe('parseFlagValue', () => {
   test.each([
@@ -36,5 +42,49 @@ describe('formatFlagValue', () => {
     for (const value of [true, 0, 'x', { a: [1, 2] }]) {
       expect(parseFlagValue(formatFlagValue(value))).toEqual(value);
     }
+  });
+});
+
+describe('funnel steps as text', () => {
+  test('one step per line: paths start with a slash, anything else is an event', () => {
+    expect(parseFunnelSteps('purchase_modal_opened\n/topup\n\n  payment_completed  ')).toEqual([
+      { type: 'event', value: 'purchase_modal_opened' },
+      { type: 'path', value: '/topup' },
+      { type: 'event', value: 'payment_completed' },
+    ]);
+  });
+
+  test('formats steps back to the same text', () => {
+    const steps = [
+      { type: 'event' as const, value: 'a' },
+      { type: 'path' as const, value: '/b' },
+    ];
+
+    expect(parseFunnelSteps(formatFunnelSteps(steps))).toEqual(steps);
+  });
+});
+
+describe('assignMetricIds', () => {
+  test('derives a key-safe id from the name', () => {
+    expect(assignMetricIds([{ name: 'Paid top-up' }, { name: 'Выручка' }])).toEqual([
+      { name: 'Paid top-up', id: 'paid-top-up' },
+      { name: 'Выручка', id: 'metric-2' },
+    ]);
+  });
+
+  test('keeps existing ids so stored results still match', () => {
+    expect(assignMetricIds([{ id: 'paid', name: 'Renamed' }])).toEqual([
+      { id: 'paid', name: 'Renamed' },
+    ]);
+  });
+
+  test('makes ids unique', () => {
+    const ids = assignMetricIds([
+      { name: 'Paid' },
+      { name: 'Paid' },
+      { id: 'paid-2', name: 'x' },
+    ]).map(m => m.id);
+
+    expect(new Set(ids).size).toBe(3);
   });
 });
