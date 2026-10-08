@@ -2,7 +2,7 @@
 // statistics are computed here: only naming, grouping and reading the
 // engine's own numbers (interval, chance to win, SRM p-value).
 import type { MetricDefinition } from './rules';
-import type { MetricResult, VariationResult } from './stats';
+import type { DimensionResult, MetricResult, VariationResult } from './stats';
 
 // GrowthBook's default: a split this unlikely means the assignment is broken.
 export const SRM_THRESHOLD = 0.001;
@@ -44,8 +44,45 @@ export function hasSampleRatioMismatch(srm: number | null | undefined) {
   return srm != null && srm < SRM_THRESHOLD;
 }
 
-function variationViews(experiment: ExperimentForView, result: MetricResult): VariationView[] {
-  const engine = result.dimensions[0]?.variations ?? [];
+// gbstats' value for people without the attribute (see getExperimentExposures).
+const UNKNOWN_DIMENSION = '(unknown)';
+
+// The overall result, or the slice of one dimension value.
+function sliceOf(
+  result: MetricResult | undefined,
+  dimension?: string,
+): DimensionResult | undefined {
+  if (!result) return undefined;
+  return dimension === undefined
+    ? result.dimensions[0]
+    : result.dimensions.find(d => d.dimension === dimension);
+}
+
+// Dimension values present in the results, largest first, unknown last.
+export function dimensionValues(results: MetricResult[]): string[] {
+  const users = new Map<string, number>();
+
+  for (const slice of results[0]?.dimensions ?? []) {
+    users.set(
+      slice.dimension,
+      slice.variations.reduce((sum, v) => sum + (v.users ?? 0), 0),
+    );
+  }
+
+  return [...users.keys()].sort((a, b) => {
+    if (a === UNKNOWN_DIMENSION || b === UNKNOWN_DIMENSION) {
+      return a === UNKNOWN_DIMENSION ? 1 : -1;
+    }
+    return (users.get(b) ?? 0) - (users.get(a) ?? 0);
+  });
+}
+
+function variationViews(
+  experiment: ExperimentForView,
+  result: MetricResult | undefined,
+  dimension?: string,
+): VariationView[] {
+  const engine = sliceOf(result, dimension)?.variations ?? [];
 
   // gbstats returns variations in the order they were sent: the experiment's.
   return experiment.variations.map((variation, i) => {
@@ -73,6 +110,7 @@ function leaderOf(variations: VariationView[]) {
 export function buildMetricViews(
   experiment: ExperimentForView,
   results: MetricResult[],
+  dimension?: string,
 ): MetricView[] {
   const definitions = experiment.metrics ?? [];
   const byMetric = new Map<string, MetricResult[]>();
@@ -97,7 +135,7 @@ export function buildMetricViews(
       role: definition?.role ?? 'secondary',
       inverse: !!definition?.inverse,
       error: parts.find(p => p.error)?.error ?? null,
-      srm: parts[0]?.dimensions[0]?.srm ?? null,
+      srm: sliceOf(parts[0], dimension)?.srm ?? null,
     };
 
     // Step ids ("<id>:<n>") identify a funnel even if the definition is missing,
@@ -110,14 +148,14 @@ export function buildMetricViews(
         .map(({ part, index }) => ({
           id: part.metricId,
           name: stepNames[index - 1]?.value ?? String(index),
-          variations: variationViews(experiment, part),
+          variations: variationViews(experiment, part, dimension),
         }));
       const last = steps[steps.length - 1]?.variations ?? [];
 
       return { ...base, kind: 'funnel', steps, variations: last, leader: leaderOf(last) };
     }
 
-    const variations = variationViews(experiment, parts[0]);
+    const variations = variationViews(experiment, parts[0], dimension);
 
     return {
       ...base,
