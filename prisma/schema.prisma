@@ -593,12 +593,14 @@ model ExperimentSnapshot {
   // Analysis window and the gbstats results computed for it.
   startDate    DateTime  @map("start_date") @db.Timestamptz(6)
   endDate      DateTime  @map("end_date") @db.Timestamptz(6)
+  // null: overall results; otherwise the results broken down by this dimension.
+  dimension    String?   @db.VarChar(20)
   exposures    Json
   results      Json
   createdAt    DateTime? @default(now()) @map("created_at") @db.Timestamptz(6)
 
   experiment Experiment @relation(fields: [experimentId], references: [id])
 
-  @@index([experimentId, createdAt])
+  @@index([experimentId, dimension, createdAt])
   @@map("experiment_snapshot")
 }

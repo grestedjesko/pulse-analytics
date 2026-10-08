@@ -1,6 +1,6 @@
 import { getExperimentExposures } from '@/queries/sql/experiments/getExperimentExposures';
 import { getMetricAggregates } from '@/queries/sql/experiments/getMetricAggregates';
-import type { MetricDefinition } from './rules';
+import type { ExperimentDimension, MetricDefinition } from './rules';
 import { analyzeExperiment, type MetricInput, type MetricResult } from './stats';
 
 export class ExperimentNotStartedError extends Error {
@@ -22,6 +22,7 @@ interface ExperimentToAnalyze {
 export interface ExperimentSnapshotData {
   startDate: Date;
   endDate: Date;
+  dimension: ExperimentDimension | null;
   exposures: Awaited<ReturnType<typeof getExperimentExposures>>;
   results: MetricResult[];
 }
@@ -33,6 +34,7 @@ async function metricInputs(
   metric: MetricDefinition,
   startDate: Date,
   endDate: Date,
+  dimension?: ExperimentDimension,
 ): Promise<MetricInput[]> {
   const series = await getMetricAggregates(
     experiment.websiteId,
@@ -40,6 +42,7 @@ async function metricInputs(
     metric,
     startDate,
     endDate,
+    dimension,
   );
 
   const type = metric.type === 'value' ? 'count' : 'binomial';
@@ -57,9 +60,12 @@ async function metricInputs(
   return [{ id: metric.id, name: metric.name, type, inverse: metric.inverse, rows: series[0] }];
 }
 
+// Overall results, or with a dimension the results of every dimension value
+// (gbstats analyzes each value separately, with its own SRM check).
 export async function analyzeExperimentRun(
   experiment: ExperimentToAnalyze,
   now = new Date(),
+  dimension?: ExperimentDimension,
 ): Promise<ExperimentSnapshotData> {
   if (!experiment.startedAt) {
     throw new ExperimentNotStartedError();
@@ -79,17 +85,20 @@ export async function analyzeExperimentRun(
   const metrics = experiment.metrics ?? [];
 
   if (!participants || !metrics.length) {
-    return { startDate, endDate, exposures, results: [] };
+    return { startDate, endDate, dimension: dimension ?? null, exposures, results: [] };
   }
 
   const inputs = (
-    await Promise.all(metrics.map(metric => metricInputs(experiment, metric, startDate, endDate)))
+    await Promise.all(
+      metrics.map(metric => metricInputs(experiment, metric, startDate, endDate, dimension)),
+    )
   ).flat();
 
   const results = await analyzeExperiment({
     variations: experiment.variations.map(({ key, name, weight }) => ({ id: key, name, weight })),
     metrics: inputs,
+    dimension,
   });
 
-  return { startDate, endDate, exposures, results };
+  return { startDate, endDate, dimension: dimension ?? null, exposures, results };
 }

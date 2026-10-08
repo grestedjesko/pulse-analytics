@@ -46,7 +46,7 @@ const event = (person: string, name: string, at: string) =>
 const metric = (definition: Record<string, unknown>) =>
   ({ id: 'm', name: 'M', role: 'primary', ...definition }) as MetricDefinition;
 
-const byDimension = (rows: { dimension?: string; variation: string }[]) =>
+const byDimension = <T extends { dimension?: string; variation: string }>(rows: T[]) =>
   [...rows].sort((a, b) =>
     `${a.dimension}/${a.variation}`.localeCompare(`${b.dimension}/${b.variation}`),
   );

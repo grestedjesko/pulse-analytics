@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { uuid } from '@/lib/crypto';
 import { analyzeExperimentRun } from '@/lib/experiments/analysis';
+import { EXPERIMENT_DIMENSIONS } from '@/lib/experiments/rules';
 import { StatsEngineError } from '@/lib/experiments/stats';
 import { parseRequest } from '@/lib/request';
 import { json, notFound, unauthorized } from '@/lib/response';
@@ -14,7 +15,10 @@ import {
 // Results are recomputed at most this often unless refresh=1 is passed.
 const SNAPSHOT_TTL_MS = 60 * 60 * 1000;
 
-const schema = z.object({ refresh: z.string().optional() });
+const schema = z.object({
+  refresh: z.string().optional(),
+  dimension: z.enum(EXPERIMENT_DIMENSIONS).optional(),
+});
 
 type Snapshot = { createdAt: Date | null; endDate: Date };
 
@@ -58,14 +62,16 @@ export async function GET(
     return json({ snapshot: null });
   }
 
-  const latest = await getLatestExperimentSnapshot(experimentId);
+  const latest = await getLatestExperimentSnapshot(experimentId, query.dimension ?? null);
 
   if (query.refresh !== '1' && isCurrent(latest, experiment)) {
     return json({ snapshot: latest });
   }
 
   try {
-    const computed = await analyzeExperimentRun(experiment as any);
+    const computed = query.dimension
+      ? await analyzeExperimentRun(experiment as any, new Date(), query.dimension)
+      : await analyzeExperimentRun(experiment as any);
     const snapshot = await createExperimentSnapshot({
       id: uuid(),
       experimentId,

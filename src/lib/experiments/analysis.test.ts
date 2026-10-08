@@ -91,6 +91,7 @@ describe('analyzeExperimentRun', () => {
       expect.anything(),
       STARTED,
       ended,
+      undefined,
     );
   });
 
