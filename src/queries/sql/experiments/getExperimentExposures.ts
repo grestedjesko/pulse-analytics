@@ -1,26 +1,44 @@
+import { EXPERIMENT_DIMENSIONS, type ExperimentDimension } from '@/lib/experiments/rules';
 import prisma from '@/lib/prisma';
 
 // Sent by the GrowthBook SDK trackingCallback in the client:
 // umami.track('$experiment_viewed', { experiment_id, variation_id })
 export const EXPOSURE_EVENT = '$experiment_viewed';
 
+export const UNKNOWN_DIMENSION = '(unknown)';
+
 const MULTIPLE = '__multiple__';
+
+// The person's dimension value: the session attribute at the first exposure.
+function dimensionColumn(dimension?: ExperimentDimension) {
+  if (!dimension) {
+    return 'null::text';
+  }
+
+  if (!EXPERIMENT_DIMENSIONS.includes(dimension)) {
+    throw new Error(`Unknown experiment dimension "${dimension}".`);
+  }
+
+  return `(array_agg(coalesce(nullif(trim(s.${dimension}), ''), '${UNKNOWN_DIMENSION}') order by e.created_at))[1]`;
+}
 
 // CTEs over the exposure events of one experiment, one row per person
 // (session.distinct_id = user id). `exposures` holds the participants: their
-// variation and first exposure time. People who saw more than one variation
-// stay in `exposure_people` only and are excluded from the analysis.
+// variation, first exposure time and dimension value. People who saw more than
+// one variation stay in `exposure_people` only and are excluded from the analysis.
 export function exposuresQuery(
   websiteId: string,
   experimentKey: string,
   startDate: Date,
   endDate: Date,
+  dimension?: ExperimentDimension,
 ) {
   const sql = `
     exposure_people as (
       select s.distinct_id,
         min(v.string_value) as variation,
         min(e.created_at) as exposed_at,
+        ${dimensionColumn(dimension)} as dimension,
         count(distinct v.string_value) as variation_count
       from website_event e
       join session s on s.session_id = e.session_id
@@ -34,7 +52,7 @@ export function exposuresQuery(
       group by s.distinct_id
     ),
     exposures as (
-      select distinct_id, variation, exposed_at
+      select distinct_id, variation, exposed_at, dimension
       from exposure_people
       where variation_count = 1
     )`;

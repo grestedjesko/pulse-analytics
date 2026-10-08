@@ -8,6 +8,12 @@ export class ExperimentRuleError extends Error {
   }
 }
 
+// Person attributes results can be broken down by: session columns, taken
+// from the session of the person's first exposure.
+export const EXPERIMENT_DIMENSIONS = ['os', 'country', 'device'] as const;
+
+export type ExperimentDimension = (typeof EXPERIMENT_DIMENSIONS)[number];
+
 const keySchema = z
   .string()
   .max(100)
