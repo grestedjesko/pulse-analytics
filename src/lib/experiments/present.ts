@@ -100,13 +100,16 @@ export function buildMetricViews(
       srm: parts[0]?.dimensions[0]?.srm ?? null,
     };
 
-    if (definition?.type === 'funnel') {
+    // Step ids ("<id>:<n>") identify a funnel even if the definition is missing,
+    // e.g. while the page still holds an older copy of the experiment.
+    if (definition?.type === 'funnel' || parts.some(p => p.metricId.includes(':'))) {
+      const stepNames = definition?.type === 'funnel' ? definition.steps : [];
       const steps = parts
         .map(part => ({ part, index: Number(part.metricId.split(':')[1]) }))
         .sort((a, b) => a.index - b.index)
         .map(({ part, index }) => ({
           id: part.metricId,
-          name: definition.steps[index - 1]?.value ?? part.metricId,
+          name: stepNames[index - 1]?.value ?? String(index),
           variations: variationViews(experiment, part),
         }));
       const last = steps[steps.length - 1]?.variations ?? [];
