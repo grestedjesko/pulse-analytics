@@ -27,7 +27,10 @@ const funnelStep = (id: string, control: number, variant: number) => ({
 describe('buildMetricViews', () => {
   test('shows each variation with its name and the engine numbers', () => {
     const [view] = buildMetricViews(
-      { variations, metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }] } as any,
+      {
+        variations,
+        metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }],
+      } as any,
       [paid],
     );
 
@@ -44,7 +47,10 @@ describe('buildMetricViews', () => {
 
   test('a variation is significant when its interval excludes zero', () => {
     const [view] = buildMetricViews(
-      { variations, metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }] } as any,
+      {
+        variations,
+        metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }],
+      } as any,
       [paid],
     );
 
@@ -101,6 +107,18 @@ describe('buildMetricViews', () => {
       [0.6, 0.5],
       [0.3, 0.2],
     ]);
+  });
+
+  test('funnel steps stay grouped even when the metric definition is missing', () => {
+    // e.g. the page still holds an older copy of the experiment
+    const [view] = buildMetricViews({ variations, metrics: [] } as any, [
+      funnelStep('checkout:2', 0.3, 0.2),
+      funnelStep('checkout:1', 0.6, 0.5),
+    ]);
+
+    expect(view.kind).toBe('funnel');
+    expect(view.steps.map(s => s.name)).toEqual(['1', '2']);
+    expect(view.variations.map(v => v.conversionRate)).toEqual([0.3, 0.2]);
   });
 
   test('a metric the engine could not analyze keeps its error', () => {
