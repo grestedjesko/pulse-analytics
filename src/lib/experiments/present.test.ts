@@ -1,0 +1,122 @@
+import { describe, expect, test } from 'vitest';
+import binomialResponse from './__fixtures__/stats-response.binomial.json';
+import { buildMetricViews, hasSampleRatioMismatch, SRM_THRESHOLD } from './present';
+import { parseStatsResponse } from './stats';
+
+const variations = [
+  { key: 'control', name: 'Control', value: 'old', weight: 50 },
+  { key: 'new-packages', name: 'New packages', value: 'new', weight: 50 },
+];
+
+const paid = parseStatsResponse(binomialResponse)[0];
+
+const funnelStep = (id: string, control: number, variant: number) => ({
+  ...paid,
+  metricId: id,
+  dimensions: [
+    {
+      ...paid.dimensions[0],
+      variations: [
+        { ...paid.dimensions[0].variations[0], conversionRate: control },
+        { ...paid.dimensions[0].variations[1], conversionRate: variant },
+      ],
+    },
+  ],
+});
+
+describe('buildMetricViews', () => {
+  test('shows each variation with its name and the engine numbers', () => {
+    const [view] = buildMetricViews(
+      { variations, metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }] } as any,
+      [paid],
+    );
+
+    expect(view).toMatchObject({ id: 'paid', name: 'Paid', role: 'primary', kind: 'rate' });
+    expect(view.variations[0]).toMatchObject({ key: 'control', name: 'Control', isControl: true });
+    expect(view.variations[1]).toMatchObject({
+      key: 'new-packages',
+      name: 'New packages',
+      users: 128,
+      isControl: false,
+    });
+    expect(view.variations[1].uplift).toBeCloseTo(-0.4265, 4);
+  });
+
+  test('a variation is significant when its interval excludes zero', () => {
+    const [view] = buildMetricViews(
+      { variations, metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary' }] } as any,
+      [paid],
+    );
+
+    expect(view.variations[1].significant).toBe(true);
+    expect(view.variations[0].significant).toBe(false);
+  });
+
+  test('the leader is the variation most likely to win, only when it is confident', () => {
+    const confident = structuredClone(paid);
+    confident.dimensions[0].variations[1].chanceToWin = 0.97;
+
+    const [losing] = buildMetricViews({ variations, metrics: [] } as any, [paid]);
+    const [winning] = buildMetricViews({ variations, metrics: [] } as any, [confident]);
+
+    expect(losing.leader).toBeNull();
+    expect(winning.leader).toBe('new-packages');
+  });
+
+  test('value metrics are shown as a mean per participant', () => {
+    const [view] = buildMetricViews(
+      {
+        variations,
+        metrics: [{ id: 'paid', name: 'Revenue', type: 'value', role: 'secondary' }],
+      } as any,
+      [paid],
+    );
+
+    expect(view.kind).toBe('mean');
+  });
+
+  test('funnel steps are grouped under their funnel in step order', () => {
+    const [view] = buildMetricViews(
+      {
+        variations,
+        metrics: [
+          {
+            id: 'checkout',
+            name: 'Checkout',
+            type: 'funnel',
+            role: 'secondary',
+            steps: [
+              { type: 'event', value: 'modal_opened' },
+              { type: 'event', value: 'paid' },
+            ],
+          },
+        ],
+      } as any,
+      [funnelStep('checkout:1', 0.6, 0.5), funnelStep('checkout:2', 0.3, 0.2)],
+    );
+
+    expect(view.kind).toBe('funnel');
+    expect(view.steps.map(s => s.name)).toEqual(['modal_opened', 'paid']);
+    expect(view.steps.map(s => s.variations.map(v => v.conversionRate))).toEqual([
+      [0.6, 0.5],
+      [0.3, 0.2],
+    ]);
+  });
+
+  test('a metric the engine could not analyze keeps its error', () => {
+    const failed = { ...paid, error: 'boom' };
+
+    const [view] = buildMetricViews({ variations, metrics: [] } as any, [failed]);
+
+    expect(view.error).toBe('boom');
+  });
+});
+
+describe('hasSampleRatioMismatch', () => {
+  test('uses the GrowthBook threshold', () => {
+    expect(SRM_THRESHOLD).toBe(0.001);
+    expect(hasSampleRatioMismatch(0.0005)).toBe(true);
+    expect(hasSampleRatioMismatch(0.115)).toBe(false);
+    expect(hasSampleRatioMismatch(null)).toBe(false);
+  });
+});
