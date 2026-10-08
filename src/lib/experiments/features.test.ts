@@ -1,6 +1,6 @@
 import { GrowthBook, GrowthBookClient } from '@growthbook/growthbook';
 import { describe, expect, test, vi } from 'vitest';
-import { buildFeaturePayload, type FlagDefinition } from './features';
+import { buildFeaturePayload, type FlagDefinition, toFlagDefinitions } from './features';
 
 // The payload is checked with the official GrowthBook SDK, the same code the
 // miniapp and the PIKME backend run, rather than against our own reading of
@@ -187,6 +187,84 @@ describe('buildFeaturePayload', () => {
         { key: 'control', name: 'Control' },
         { key: 'new-packages', name: 'New packages' },
       ],
+    });
+  });
+});
+
+describe('toFlagDefinitions', () => {
+  const row = (overrides: Record<string, unknown>) => ({
+    ...experiment,
+    endedAt: null,
+    ...overrides,
+  });
+
+  const flagRow = (experiments: Record<string, unknown>[]) => ({
+    key: 'topup-packages',
+    enabled: true,
+    defaultValue: 'old',
+    rollout: null,
+    experiments,
+  });
+
+  test('uses the running experiment of a flag', () => {
+    const [definition] = toFlagDefinitions([
+      flagRow([row({ key: 'old-test', status: 'completed', winner: 'control' }), row({})]),
+    ]);
+
+    expect(definition.experiment?.key).toBe('topup-packages');
+    expect(definition.experiment?.status).toBe('running');
+  });
+
+  test('keeps a paused experiment so nobody is enrolled meanwhile', () => {
+    const [definition] = toFlagDefinitions([flagRow([row({ status: 'paused' })])]);
+
+    expect(definition.experiment?.status).toBe('paused');
+  });
+
+  test('falls back to the most recently completed experiment with a winner', () => {
+    const [definition] = toFlagDefinitions([
+      flagRow([
+        row({
+          key: 'first',
+          status: 'completed',
+          winner: 'control',
+          endedAt: new Date('2026-09-01'),
+        }),
+        row({
+          key: 'second',
+          status: 'completed',
+          winner: 'new-packages',
+          endedAt: new Date('2026-10-01'),
+        }),
+        row({
+          key: 'rolled-back',
+          status: 'completed',
+          winner: null,
+          endedAt: new Date('2026-10-05'),
+        }),
+      ]),
+    ]);
+
+    expect(definition.experiment?.key).toBe('second');
+  });
+
+  test('ignores drafts', () => {
+    const [definition] = toFlagDefinitions([flagRow([row({ status: 'draft' })])]);
+
+    expect(definition.experiment).toBeNull();
+  });
+
+  test('passes flag settings through', () => {
+    const [definition] = toFlagDefinitions([
+      { ...flagRow([]), enabled: false, rollout: { value: 'new', percent: 10 } },
+    ]);
+
+    expect(definition).toEqual({
+      key: 'topup-packages',
+      enabled: false,
+      defaultValue: 'old',
+      rollout: { value: 'new', percent: 10 },
+      experiment: null,
     });
   });
 });
