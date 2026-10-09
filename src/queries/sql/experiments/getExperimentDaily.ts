@@ -1,5 +1,6 @@
 import type { MetricDefinition } from '@/lib/experiments/rules';
 import prisma from '@/lib/prisma';
+import { assertTimezone } from '../people/person';
 import { exposuresQuery } from './getExperimentExposures';
 import { funnelSteps, participantEvents, stepCondition } from './getMetricAggregates';
 
@@ -11,14 +12,6 @@ export interface DailyRow {
   users: number;
   // By the end of the day: converted participants, or the sum of a value metric.
   value: number;
-}
-
-function assertTimezone(timezone: string) {
-  try {
-    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
-  } catch {
-    throw new Error(`Invalid time zone "${timezone}".`);
-  }
 }
 
 const local = (column: string) => `(${column} at time zone {{timezone}})`;
