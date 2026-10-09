@@ -2,6 +2,7 @@ import clickhouse from '@/lib/clickhouse';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
+import { personKey } from '../people/person';
 
 export interface RetentionParameters {
   startDate: Date;
@@ -26,6 +27,8 @@ export async function getRetention(
   });
 }
 
+// pulse: the relational query counts people, coalesce(distinct_id, session_id),
+// kept in the session_id column so the rest of the query is unchanged.
 async function relationalQuery(
   websiteId: string,
   parameters: RetentionParameters,
@@ -48,24 +51,27 @@ async function relationalQuery(
     WITH cohort_items AS (
       select
         min(${getDateSQL('website_event.created_at', unit, timezone)}) as cohort_date,
-        website_event.session_id
+        ${personKey('ps')} as session_id
       from website_event
       ${cohortQuery}
       ${joinSessionQuery}
+      inner join session ps on ps.session_id = website_event.session_id
       where website_event.website_id = {{websiteId::uuid}}
         and website_event.created_at between {{startDate}} and {{endDate}}
         ${filterQuery}
-      group by website_event.session_id
+      group by ${personKey('ps')}
     ),
     user_activities AS (
       select distinct
-        website_event.session_id,
-        ${getDayDiffQuery(getDateSQL('created_at', unit, timezone), 'cohort_items.cohort_date')} as day_number
+        cohort_items.session_id,
+        ${getDayDiffQuery(getDateSQL('website_event.created_at', unit, timezone), 'cohort_items.cohort_date')} as day_number
       from website_event
+      join session ps
+      on ps.session_id = website_event.session_id
       join cohort_items
-      on website_event.session_id = cohort_items.session_id
-      where website_id = {{websiteId::uuid}}
-          and created_at between {{startDate}} and {{endDate}}
+      on ${personKey('ps')} = cohort_items.session_id
+      where website_event.website_id = {{websiteId::uuid}}
+          and website_event.created_at between {{startDate}} and {{endDate}}
           
       ),
     cohort_size as (

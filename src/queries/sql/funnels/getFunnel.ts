@@ -2,6 +2,7 @@ import clickhouse from '@/lib/clickhouse';
 import { CLICKHOUSE, PRISMA, runQuery } from '@/lib/db';
 import prisma from '@/lib/prisma';
 import type { QueryFilters } from '@/lib/types';
+import { personKey } from '../people/person';
 
 export interface FunnelStepFilter {
   property: string;
@@ -39,6 +40,8 @@ export async function getFunnel(
   });
 }
 
+// pulse: the relational query counts people, coalesce(distinct_id, session_id),
+// kept in the session_id column so the rest of the query is unchanged.
 async function relationalQuery(
   websiteId: string,
   parameters: FunnelParameters,
@@ -131,10 +134,11 @@ async function relationalQuery(
         if (levelNumber === 1) {
           pv.levelOneQuery = `
           WITH level1 AS (
-            select distinct website_event.session_id, website_event.created_at
+            select distinct ${personKey('ps')} as session_id, website_event.created_at
             from website_event
             ${cohortQuery}
             ${joinSessionQuery}
+            inner join session ps on ps.session_id = website_event.session_id
             where website_event.website_id = {{websiteId::uuid}}
               and website_event.created_at between {{startDate}} and {{endDate}}
               and ${column} ${operator} {{${i}}}
@@ -144,10 +148,13 @@ async function relationalQuery(
         } else {
           pv.levelQuery += `
           , level${levelNumber} AS (
-            select distinct we.session_id, we.created_at
+            select distinct ${personKey('ps')} as session_id, we.created_at
             from level${i} l
             join website_event we
-                on l.session_id = we.session_id
+                on we.website_id = {{websiteId::uuid}}
+            join session ps
+                on ps.session_id = we.session_id
+                and ${personKey('ps')} = l.session_id
             where we.website_id = {{websiteId::uuid}}
                 and we.created_at between l.created_at and ${getAddIntervalQuery(
                   `l.created_at `,
