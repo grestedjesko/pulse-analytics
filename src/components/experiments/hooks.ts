@@ -79,3 +79,14 @@ export function useVariationRecordingsQuery(
     enabled: !!websiteId && !!experimentId && !!variation,
   });
 }
+
+export function useExperimentDailyQuery(websiteId: string, experimentId: string, timezone: string) {
+  const { get, useQuery } = useApi();
+  const { modified } = useModified('experiments');
+
+  return useQuery({
+    queryKey: ['website:experiment:daily', { websiteId, experimentId, timezone, modified }],
+    queryFn: () => get(`/websites/${websiteId}/experiments/${experimentId}/daily`, { timezone }),
+    enabled: !!websiteId && !!experimentId,
+  });
+}

@@ -23,6 +23,7 @@ import {
 } from '@/lib/experiments/present';
 import type { ExperimentDimension } from '@/lib/experiments/rules';
 import type { ExperimentRecord } from '../ExperimentEditForm';
+import { DailyCharts } from './DailyCharts';
 import styles from './ExperimentResults.module.css';
 
 const ROLE_ORDER = { primary: 0, secondary: 1, guardrail: 2 };
@@ -447,6 +448,11 @@ export function ExperimentResults({
                   srm={dimension ? null : (views[0]?.srm ?? null)}
                 />
               </Panel>
+              {total > 0 && !dimension && (
+                <Panel>
+                  <DailyCharts websiteId={websiteId} experiment={experiment} />
+                </Panel>
+              )}
               {total === 0 && <Text color="muted">{text.noParticipantsYet}</Text>}
               {total > 0 && views.length === 0 && <Text color="muted">{text.noMetrics}</Text>}
               {views.map(view => (
