@@ -81,6 +81,8 @@ model Session {
   @@index([websiteId, createdAt, country])
   @@index([websiteId, createdAt, region])
   @@index([websiteId, createdAt, city])
+  // pulse: per-person counting (coalesce(distinct_id, session_id)).
+  @@index([websiteId, distinctId])
   @@map("session")
 }
 
