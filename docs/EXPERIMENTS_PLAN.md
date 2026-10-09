@@ -48,10 +48,17 @@
 
 ## Фаза 1. Подсчёт по людям — Medium
 
-- [ ] Ключ человека `coalesce(distinct_id, session_id)` + `session_link`.
-- [ ] Отчёты: DAU/WAU/MAU и stickiness, воронка и ретеншн по людям (окно в часах/днях).
-- [ ] Индекс `session(website_id, distinct_id)`.
-- [ ] Не слать pageview до `identify` (`data-auto-track="false"` + ручной первый pageview).
+- [x] Ключ человека `coalesce(distinct_id, session_id)` (`src/queries/sql/people/person.ts`).
+      `session_link` не нужен: при переданном `id` Umami заводит отдельную сессию
+      `uuid(..., distinctId)` и сразу пишет `distinct_id` в `session`.
+- [x] Отчёт «Активные пользователи»: DAU/WAU/MAU (скользящие 7/30 дней) и stickiness,
+      плитки и графики по дням (`/api/websites/:id/active-users`).
+- [x] Воронка и ретеншн Umami считают людей (только Postgres; запросы ClickHouse
+      по-прежнему считают сессии). Окно воронки уже настраивается в Umami.
+- [x] Индекс `session(website_id, distinct_id)` (миграция `pulse_04`).
+- [ ] → фаза 8 (PIKME): не слать pageview до `identify` (`data-auto-track="false"` +
+      ручной первый pageview). Иначе первый экран попадает в анонимную сессию,
+      которая с человеком не склеивается (локально 4 из 5 сессий анонимные).
 
 ## Фаза 2. Статистический движок `stats` — Medium
 
