@@ -1,0 +1,62 @@
+/* Categorical slots from the validated reference palette (dataviz skill,
+   validate_palette.js for both themes); same values as the experiment results. */
+.chart {
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --neutral: #8a8a85;
+  --grid: rgba(0, 0, 0, 0.12);
+  /* Ring around markers: the panel surface. */
+  --surface: var(--zen-surface-raised, #fff);
+  min-width: 0;
+}
+
+:global([data-theme="dark"]) .chart {
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --series-3: #199e70;
+  --series-4: #c98500;
+  --neutral: #8a8a85;
+  --grid: rgba(255, 255, 255, 0.16);
+}
+
+.chartFrame {
+  position: relative;
+}
+
+.chartSvg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.axis {
+  font-size: 11px;
+  fill: var(--zen-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex: none;
+}
+
+.tooltip {
+  position: absolute;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--zen-border);
+  background: var(--zen-surface-overlay, var(--zen-surface-raised));
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 13px;
+  z-index: 1;
+}

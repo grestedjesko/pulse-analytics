@@ -126,39 +126,3 @@
   grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   gap: 24px;
 }
-
-.chart {
-  min-width: 0;
-}
-
-.chartFrame {
-  position: relative;
-}
-
-.chartSvg {
-  display: block;
-  overflow: visible;
-  touch-action: pan-y;
-}
-
-.axis {
-  font-size: 11px;
-  fill: var(--zen-fg-muted);
-  font-variant-numeric: tabular-nums;
-}
-
-.tooltip {
-  position: absolute;
-  top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--zen-border);
-  background: var(--zen-surface-overlay, var(--zen-surface-raised));
-  pointer-events: none;
-  white-space: nowrap;
-  font-size: 13px;
-  z-index: 1;
-}

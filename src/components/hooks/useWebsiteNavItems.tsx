@@ -1,5 +1,6 @@
 import { useExperimentText } from '@/components/experiments/hooks';
 import {
+  Activity,
   AlignEndHorizontal,
   ChartPie,
   Clock,
@@ -116,6 +117,12 @@ export function useWebsiteNavItems(websiteId: string) {
           label: t(labels.journeys),
           icon: <Path />,
           path: renderPath('/journeys'),
+        },
+        {
+          id: 'active-users',
+          label: text.activeUsers,
+          icon: <Activity />,
+          path: renderPath('/active-users'),
         },
         {
           id: 'retention',
