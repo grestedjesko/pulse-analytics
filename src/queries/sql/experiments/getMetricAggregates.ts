@@ -7,14 +7,14 @@ const PAGEVIEW = 1;
 
 type Step = { type: 'event' | 'path'; value: string };
 
-function stepCondition(step: Step, param: string) {
+export function stepCondition(step: Step, param: string) {
   return step.type === 'event'
     ? `e.event_name = {{${param}}}`
     : `e.event_type = ${PAGEVIEW} and e.url_path = {{${param}}}`;
 }
 
 // Events of the participant `x` from `after` until the end of the window.
-function participantEvents(condition: string, after: string, join = '') {
+export function participantEvents(condition: string, after: string, join = '') {
   return `
     from website_event e
     join session s on s.session_id = e.session_id
@@ -48,6 +48,22 @@ function valueExpression(metric: Exclude<MetricDefinition, { type: 'funnel' }>) 
         'join event_data d on d.website_event_id = e.event_id and d.data_key = {{property}}',
       )}), 0)`;
   }
+}
+
+// Lateral joins f1..fn: when the participant `x` first reached each funnel
+// step, in order, after the exposure. Adds the step values to `params`.
+export function funnelSteps(steps: Step[], params: Record<string, unknown>) {
+  return steps
+    .map((step, i) => {
+      const param = `step${i + 1}`;
+      const after = i === 0 ? '>= x.exposed_at' : `> f${i}.t`;
+      params[param] = step.value;
+
+      return `left join lateral (
+        select min(e.created_at) as t ${participantEvents(stepCondition(step, param), after)}
+      ) f${i + 1} on true`;
+    })
+    .join('\n');
 }
 
 function toRows(
@@ -109,17 +125,7 @@ export async function getMetricAggregates(
 
   const params: Record<string, unknown> = { ...exposures.params };
 
-  const lateralSteps = metric.steps
-    .map((step, i) => {
-      const param = `step${i + 1}`;
-      const after = i === 0 ? '>= x.exposed_at' : `> f${i}.t`;
-      params[param] = step.value;
-
-      return `left join lateral (
-        select min(e.created_at) as t ${participantEvents(stepCondition(step, param), after)}
-      ) f${i + 1} on true`;
-    })
-    .join('\n');
+  const lateralSteps = funnelSteps(metric.steps, params);
 
   const stepColumns = metric.steps.map((_, i) => `f${i + 1}.t as t${i + 1}`).join(', ');
   const stepCounts = metric.steps.map((_, i) => `count(t${i + 1})::int as s${i + 1}`).join(', ');

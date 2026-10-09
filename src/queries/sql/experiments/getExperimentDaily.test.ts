@@ -40,14 +40,7 @@ const metric = (definition: Record<string, unknown>) =>
   ({ id: 'm', name: 'M', role: 'primary', ...definition }) as MetricDefinition;
 
 const daily = (definition: Record<string, unknown> | null, timezone = 'UTC') =>
-  getExperimentDaily(
-    WEBSITE,
-    EXPERIMENT,
-    definition && metric(definition),
-    START,
-    END,
-    timezone,
-  );
+  getExperimentDaily(WEBSITE, EXPERIMENT, definition && metric(definition), START, END, timezone);
 
 const cell = (rows: Awaited<ReturnType<typeof daily>>, day: string, variation: string) =>
   rows.find(r => r.day === day && r.variation === variation);
