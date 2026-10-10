@@ -2,6 +2,7 @@ import { useExperimentText } from '@/components/experiments/hooks';
 import {
   Activity,
   AlignEndHorizontal,
+  Briefcase,
   ChartPie,
   Clock,
   Eye,
@@ -164,6 +165,12 @@ export function useWebsiteNavItems(websiteId: string) {
     {
       label: t(labels.growth),
       items: [
+        {
+          id: 'business',
+          label: text.business,
+          icon: <Briefcase />,
+          path: renderPath('/business'),
+        },
         {
           id: 'utm',
           label: t(labels.utm),
