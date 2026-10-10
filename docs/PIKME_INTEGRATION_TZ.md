@@ -30,8 +30,8 @@ PostHog остаётся работать параллельно до отдел
 
 - Не трогать чужие незакоммиченные правки в репозитории (`git status` покажет много
   файлов вне этой задачи). Коммитить только свои файлы, `.env` не коммитить.
-- Не мигрировать идущие эксперименты PostHog (`topup-packages-old-vs-new`,
-  `payment-layout-test-3`, `intro-plan-price-test-1`): они доживают в PostHog.
+- Распределение по вариантам у идущих тестов не менять. Три из них переносим только
+  в части статистики (задача 5), остальные (`payment-layout-test-3`, exit offer) не трогаем.
   Новые эксперименты — только через pulse-analytics.
 - Не отправлять в Umami персональные данные: `telegram_id`, username, email, телефон,
   initData, токены. Идентификатор человека — только внутренний `user.id`.
@@ -167,6 +167,44 @@ GrowthBook для JS и Python дают одинаковый результат 
   вариант, что и JS SDK (сравнить на 3–5 id с вариантами, полученными в тесте webapp);
 - экспозиция уходит один раз на пользователя и ключ;
 - `default` при ошибке сети.
+
+## Задача 5. Статистика трёх идущих тестов — в Umami
+
+Распределение остаётся как есть (у пользователей вариант не меняется). Umami только
+получает экспозиции и считает результаты. Ключи и варианты в Umami должны быть ровно такими:
+
+| Эксперимент (`experiment_id`) | Варианты (`variation_id`) | Кто назначает | Где закреплён |
+|---|---|---|---|
+| `free-credits-drip-v1` | `control`, `drip_15x4` | бэкенд, `assign_free_credits_drip` | `experiment_assignments` (`free_credits_drip_v1`) |
+| `topup-packages-old-vs-new` | `control`, `new-packages` | PostHog → бэкенд закрепляет | `experiment_assignments` (`topup_packages_test_1`) |
+| `intro-plan-price-test-1` | `control`, `price-299-150` | PostHog | нигде (только PostHog) |
+
+**Сделать:**
+
+1. Экспозиции с этого момента (через `umami.py`/`umamiTrack`, событие `$experiment_viewed`):
+   - drip — на бэкенде сразу после успешного `assign(...)` в `assign_free_credits_drip`;
+   - top-up — на бэкенде, когда каталог отдаётся пользователю с закреплённым вариантом
+     (`assign_topup_experiment` вернул вариант);
+   - intro price — в webapp там, где `readPricingAssignment()` вернул вариант и цена
+     показана на экране.
+   Повторные экспозиции допустимы: сервер берёт первую по человеку.
+2. Разовый скрипт выгрузки истории `backend/scripts/backfill_umami_experiments.py`:
+   - из `experiment_assignments` для drip и top-up — `$experiment_viewed` с
+     `timestamp = assigned_at`, `id = user_id`;
+   - для участников этих двух тестов — их `payment_completed` / `topup_payment_completed`
+     (успешные платежи, `timestamp = coalesce(completed_at, created_at)`, `amount`, `currency`,
+     `packet_id`) и `generation_completed` (`timestamp = created_at`), с первой даты назначения;
+   - верхняя граница — момент включения зеркала задачи 3 (параметр `--until`), чтобы
+     не задвоить события; ботов (`users.source = 'bot'`) пропустить;
+   - отправка через `/api/send` с полем `timestamp` (unix-секунды) и тем же User-Agent,
+     пачками с паузой; `--dry-run` печатает количество без отправки;
+   - запускается один раз владельцем; повторный запуск задвоит данные — скрипт
+     должен это явно предупреждать.
+   - Для intro price истории нет (варианты не сохранялись) — только с момента подключения.
+
+**Приёмка:** тесты на формирование экспозиций в трёх местах; тест скрипта на
+маленькой фикстуре (правильные события, таймстемпы, граница `--until`, пропуск ботов,
+`--dry-run` ничего не отправляет).
 
 ## Контракт с сервером (справка)
 
