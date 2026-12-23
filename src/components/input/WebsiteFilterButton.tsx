@@ -1,5 +1,3 @@
-import { Checkbox, Row } from '@umami/react-zen';
-import { useState } from 'react';
 import { useFilters, useMessages, useNavigation } from '@/components/hooks';
 import { ListFilter } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
@@ -12,10 +10,8 @@ import {
 
 export function WebsiteFilterButton({
   websiteId,
-  allowBounceFilter,
 }: {
   websiteId?: string;
-  allowBounceFilter?: boolean;
   position?: 'bottom' | 'top' | 'left' | 'right';
   alignment?: 'end' | 'center' | 'start';
 }) {
@@ -23,9 +19,6 @@ export function WebsiteFilterButton({
   const { updateParams, pathname, router, query } = useNavigation();
   const { filters: currentFilters } = useFilters();
   const isEventsPath = pathname.endsWith('/events');
-  const [excludeBounce, setExcludeBounce] = useState(!!query.excludeBounce);
-  const isOverview =
-    /^\/teams\/[^/]+\/websites\/[^/]+$/.test(pathname) || /^\/share\/[^/]+$/.test(pathname);
 
   const handleChange = ({
     filters,
@@ -62,7 +55,8 @@ export function WebsiteFilterButton({
       segment,
       cohort,
       match,
-      excludeBounce: excludeBounce ? 'true' : undefined,
+      // Bounce filtering has no toggle any more; drop it from old links.
+      excludeBounce: undefined,
     });
 
     router.push(url);
@@ -75,24 +69,9 @@ export function WebsiteFilterButton({
       variant="outline"
       height="min(80dvh, calc(100dvh - 40px))"
     >
-      {({ close }) => {
-        return (
-          <>
-            {(isOverview || allowBounceFilter) && (
-              <Row position="absolute" top="30px" right="30px">
-                <Checkbox
-                  value={excludeBounce ? 'true' : ''}
-                  onChange={setExcludeBounce}
-                  style={{ marginTop: '3px' }}
-                >
-                  {t(labels.excludeBounce)}
-                </Checkbox>
-              </Row>
-            )}
-            <FilterEditForm websiteId={websiteId} onChange={handleChange} onClose={close} />
-          </>
-        );
-      }}
+      {({ close }) => (
+        <FilterEditForm websiteId={websiteId} onChange={handleChange} onClose={close} />
+      )}
     </DialogButton>
   );
 }

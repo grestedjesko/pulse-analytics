@@ -1,10 +1,9 @@
 'use client';
-import { Column, Grid, Loading, Row } from '@umami/react-zen';
+import { Column, Loading } from '@umami/react-zen';
 import Script from 'next/script';
 import { useEffect } from 'react';
 import { MobileNav } from '@/app/(main)/MobileNav';
 import { SideNav } from '@/app/(main)/SideNav';
-import { TopNav } from '@/app/(main)/TopNav';
 import {
   useConfig,
   useLoginQuery,
@@ -15,6 +14,7 @@ import {
 import { TwoFactorSetupModal } from '@/components/modals/TwoFactorSetupModal';
 import { LAST_TEAM_CONFIG } from '@/lib/constants';
 import { removeItem, setItem } from '@/lib/storage';
+import styles from './Shell.module.css';
 import { UpdateNotice } from './UpdateNotice';
 
 export function App({ children }) {
@@ -60,19 +60,10 @@ export function App({ children }) {
   }
 
   return (
-    <Grid
-      columns={{ base: '1fr', lg: 'auto 1fr' }}
-      rows={{ base: 'auto 1fr', lg: '1fr' }}
-      height="screen"
-    >
-      <Row display={{ base: 'flex', lg: 'none' }} alignItems="center" gap padding="3">
-        <MobileNav />
-      </Row>
-      <Column display={{ base: 'none', lg: 'flex' }} minHeight="0" style={{ overflow: 'hidden' }}>
-        <SideNav />
-      </Column>
-      <Column overflowX="hidden" minHeight="0" position="relative">
-        <TopNav />
+    <div className={styles.shell}>
+      <MobileNav />
+      <SideNav />
+      <main className={styles.main}>
         <Column
           alignItems="center"
           aria-hidden={needsTwoFactorSetup || undefined}
@@ -80,7 +71,7 @@ export function App({ children }) {
         >
           {children}
         </Column>
-      </Column>
+      </main>
       {needsTwoFactorSetup && <TwoFactorSetupModal required={true} />}
       <UpdateNotice user={user} config={config} />
       {process.env.NODE_ENV === 'production' && !pathname.includes('/share/') && (
@@ -103,6 +94,6 @@ export function App({ children }) {
           src={`${process.env.basePath || ''}/recorder.js`}
         />
       )}
-    </Grid>
+    </div>
   );
 }

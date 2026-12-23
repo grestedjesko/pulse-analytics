@@ -1,32 +1,18 @@
 'use client';
-import { Icon, Row, Text } from '@umami/react-zen';
+import styles from '@/app/(main)/Shell.module.css';
 import { useShare } from '@/components/hooks';
-import { Logo } from '@/components/svg';
 
-const LOGO_SIZE = { sm: 24, md: 32, lg: 40 };
-const TEXT_SIZE = { sm: 'sm', md: 'base', lg: 'lg' } as const;
-
-export function ShareBranding({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
+export function ShareBranding() {
   const share = useShare();
-  const logoDomain = share?.whiteLabel?.domainName || 'https://umami.is';
-  const logoName = share?.whiteLabel?.displayName || 'umami';
-  const logoImage = share?.whiteLabel?.logoUrl;
-  const height = LOGO_SIZE[size];
+  const { domainName, displayName, logoUrl } = share?.whiteLabel ?? {};
+  const name = displayName || 'Pulse';
+  const brand = logoUrl ? <img src={logoUrl} alt={name} style={{ height: 32 }} /> : name;
 
-  return (
-    <a href={logoDomain} target="_blank" rel="noopener" style={{ marginLeft: 12 }}>
-      <Row alignItems="center" gap>
-        {logoImage ? (
-          <img src={logoImage} alt={logoName} style={{ height }} />
-        ) : (
-          <Icon>
-            <Logo />
-          </Icon>
-        )}
-        <Text size={TEXT_SIZE[size]} weight="bold">
-          {logoName}
-        </Text>
-      </Row>
+  return domainName ? (
+    <a href={domainName} target="_blank" rel="noopener" className={styles.brand}>
+      {brand}
     </a>
+  ) : (
+    <div className={styles.brand}>{brand}</div>
   );
 }

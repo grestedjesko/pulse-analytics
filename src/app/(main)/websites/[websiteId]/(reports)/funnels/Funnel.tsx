@@ -1,12 +1,12 @@
-import { Box, Column, Grid, Icon, ProgressBar, Row, Text } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
+import panel from '@/components/common/Panel.module.css';
 import { useFunnelQuery, useMessages, useNavigation, useOperatorLabels } from '@/components/hooks';
-import { File, User } from '@/components/icons';
 import { SavedDefinitionEditButton } from '@/components/input/SavedDefinitionEditButton';
 import { ChangeLabel } from '@/components/metrics/ChangeLabel';
-import { Lightning } from '@/components/svg';
 import { formatLongNumber } from '@/lib/format';
 import type { FunnelResult } from '@/queries/sql/funnels/getFunnel';
+import styles from './Funnel.module.css';
 import { FunnelEditForm } from './FunnelEditForm';
 
 interface FunnelProps {
@@ -31,120 +31,65 @@ export function Funnel({ id, name, type, parameters, websiteId, allowEdit = true
   const operatorLabels = useOperatorLabels();
 
   return (
-    <Grid gap>
-      <Grid columns="1fr auto" gap>
-        <Column gap>
-          <Row>
-            <Text size="lg" weight="bold">
-              {name}
-            </Text>
-          </Row>
-        </Column>
+    <Column gap="6">
+      <div className={styles.head}>
+        <h2 className={panel.title}>{name}</h2>
         {allowEdit && !isSharePage && (
-          <Column>
-            <SavedDefinitionEditButton
-              websiteId={websiteId}
-              id={id}
-              name={name}
-              type={type}
-              title={t(labels.funnel)}
-              width="700px"
-              height="600px"
-            >
-              {({ close }) => <FunnelEditForm id={id} websiteId={websiteId} onClose={close} />}
-            </SavedDefinitionEditButton>
-          </Column>
+          <SavedDefinitionEditButton
+            websiteId={websiteId}
+            id={id}
+            name={name}
+            type={type}
+            title={t(labels.funnel)}
+            width="700px"
+            height="600px"
+          >
+            {({ close }) => <FunnelEditForm id={id} websiteId={websiteId} onClose={close} />}
+          </SavedDefinitionEditButton>
         )}
-      </Grid>
+      </div>
       <LoadingPanel data={data} isLoading={isLoading} error={error}>
-        {data?.map(
-          (
-            { type, value, filters, visitors, previous, dropped, dropoff, remaining }: FunnelResult,
-            index: number,
-          ) => {
-            const isPage = type === 'path';
-            return (
-              <Grid key={index} columns="auto 1fr" gap="6">
-                <Column alignItems="center" position="relative">
-                  <Row
-                    borderRadius="full"
-                    backgroundColor="surface-sunken"
-                    width="40px"
-                    height="40px"
-                    justifyContent="center"
-                    alignItems="center"
-                    style={{ zIndex: 1 }}
-                  >
-                    <Text weight="bold" size="base">
-                      {index + 1}
-                    </Text>
-                  </Row>
-                  {index > 0 && (
-                    <Box
-                      position="absolute"
-                      backgroundColor="surface-sunken"
-                      width="2px"
-                      height="120px"
-                      top="-100%"
-                    />
-                  )}
-                </Column>
-                <Column gap>
-                  <Row alignItems="center" justifyContent="space-between" gap>
-                    <Text color="muted">
-                      {t(isPage ? labels.viewedPage : labels.triggeredEvent)}
-                    </Text>
-                    <Text color="muted">{t(labels.conversionRate)}</Text>
-                  </Row>
-                  <Row alignItems="center" justifyContent="space-between" gap>
-                    <Column gap="1">
-                      <Row alignItems="center" gap>
-                        <Icon>{type === 'path' ? <File /> : <Lightning />}</Icon>
-                        <Text>{value}</Text>
-                      </Row>
-                      {filters?.map((f, i) => (
-                        <Row key={i} gap="1" style={{ paddingLeft: 28 }}>
-                          <Text color="muted">{f.property}</Text>
-                          <Text color="muted" transform="lowercase">
-                            {operatorLabels[f.operator] ?? f.operator}
-                          </Text>
-                          <Text color="muted">{f.value}</Text>
-                        </Row>
-                      ))}
-                    </Column>
-                    <Row alignItems="center" gap>
-                      {index > 0 && (
-                        <ChangeLabel value={-dropped} title={`${-Math.round(dropoff * 100)}%`}>
-                          {formatLongNumber(dropped)}
-                        </ChangeLabel>
-                      )}
-                      <Icon>
-                        <User />
-                      </Icon>
-                      <Text title={visitors.toString()} transform="lowercase">
-                        {`${formatLongNumber(visitors)} ${t(labels.visitors)}`}
-                      </Text>
-                    </Row>
-                  </Row>
-                  <Row alignItems="center" gap="6">
-                    <ProgressBar
-                      value={visitors || 0}
-                      min={0}
-                      max={previous || 1}
-                      style={{ width: '100%' }}
-                    />
-                    <Row minWidth="90px" justifyContent="end">
-                      <Text weight="bold" size="4xl">
-                        {Math.round(remaining * 100)}%
-                      </Text>
-                    </Row>
-                  </Row>
-                </Column>
-              </Grid>
-            );
-          },
-        )}
+        <div className={styles.steps}>
+          {data?.map(
+            (
+              { type, value, filters, visitors, dropped, dropoff, remaining }: FunnelResult,
+              index,
+            ) => (
+              <div key={index} className={styles.step}>
+                <div>
+                  <div className={styles.name}>{value}</div>
+                  <div className={styles.muted}>
+                    {t(type === 'path' ? labels.viewedPage : labels.triggeredEvent)}
+                  </div>
+                  {filters?.map((filter, i) => (
+                    <div key={i} className={styles.muted}>
+                      {`${filter.property} ${(operatorLabels[filter.operator] ?? filter.operator).toLowerCase()} ${filter.value}`}
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.bar}>
+                  <div className={styles.track}>
+                    {visitors > 0 && (
+                      <div className={styles.fill} style={{ width: `${remaining * 100}%` }} />
+                    )}
+                  </div>
+                  <div className={styles.under}>
+                    <span title={visitors.toString()}>
+                      {`${formatLongNumber(visitors)} ${t(labels.visitors).toLowerCase()}`}
+                    </span>
+                    {index > 0 && dropped > 0 && (
+                      <ChangeLabel value={-dropped} title={`${-Math.round(dropoff * 100)}%`}>
+                        {`${formatLongNumber(dropped)} (${Math.round(dropoff * 100)}%)`}
+                      </ChangeLabel>
+                    )}
+                  </div>
+                </div>
+                <div className={styles.share}>{Math.round(remaining * 100)}%</div>
+              </div>
+            ),
+          )}
+        </div>
       </LoadingPanel>
-    </Grid>
+    </Column>
   );
 }

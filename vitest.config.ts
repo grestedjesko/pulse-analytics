@@ -11,5 +11,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}', 'tests/api/coverage/**/*.test.ts'],
     setupFiles: ['./src/test/setup.ts'],
+    // Node 25+ has its own localStorage, which shadows the one from jsdom.
+    execArgv: ['--no-experimental-webstorage'],
   },
 });

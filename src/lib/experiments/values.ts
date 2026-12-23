@@ -57,3 +57,80 @@ export function assignMetricIds<T extends { id?: string; name: string }>(
     return { ...metric, id };
   });
 }
+
+const TRANSLIT: Record<string, string> = {
+  а: 'a',
+  б: 'b',
+  в: 'v',
+  г: 'g',
+  д: 'd',
+  е: 'e',
+  ё: 'e',
+  ж: 'zh',
+  з: 'z',
+  и: 'i',
+  й: 'y',
+  к: 'k',
+  л: 'l',
+  м: 'm',
+  н: 'n',
+  о: 'o',
+  п: 'p',
+  р: 'r',
+  с: 's',
+  т: 't',
+  у: 'u',
+  ф: 'f',
+  х: 'h',
+  ц: 'ts',
+  ч: 'ch',
+  ш: 'sh',
+  щ: 'sch',
+  ъ: '',
+  ы: 'y',
+  ь: '',
+  э: 'e',
+  ю: 'yu',
+  я: 'ya',
+  ә: 'a',
+  ғ: 'g',
+  қ: 'q',
+  ң: 'n',
+  ө: 'o',
+  ұ: 'u',
+  ү: 'u',
+  һ: 'h',
+  і: 'i',
+};
+
+// A key suggestion from a name; the result satisfies keySchema, or is empty.
+export function slugifyKey(name: string): string {
+  return Array.from(name.toLowerCase(), char => TRANSLIT[char] ?? char)
+    .join('')
+    .replace(/[^a-z0-9_]+/g, '-')
+    .replace(/^[-_]+/, '')
+    .slice(0, 100)
+    .replace(/[-_]+$/, '');
+}
+
+const roundShare = (value: number) => Math.round(value * 100) / 100;
+
+// Wide enough for shares rounded to two decimals, e.g. 33.33 × 3.
+const SHARE_TOLERANCE = 0.05;
+
+export const weightTotal = (weights: number[]) =>
+  roundShare(weights.reduce((sum, weight) => sum + (weight || 0), 0));
+
+export const isFullSplit = (weights: number[]) =>
+  weights.every(weight => weight > 0) && Math.abs(weightTotal(weights) - 100) <= SHARE_TOLERANCE;
+
+export const evenShare = (count: number) => roundShare(100 / count);
+
+// Weights are relative, so older experiments may not add up to 100.
+export function toShares(weights: number[]): number[] {
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+
+  if (!total || isFullSplit(weights)) return weights;
+
+  return weights.map(weight => roundShare((weight / total) * 100));
+}

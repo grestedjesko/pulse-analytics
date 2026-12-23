@@ -1,75 +1,181 @@
-/* Chart colors for the experiment results card. Categorical slots and status
-   colors come from the validated reference palette (dataviz skill), checked with
-   validate_palette.js for both themes; Umami's CHART_COLORS order failed the
-   CVD check (blue/violet adjacent, deutan ΔE 3.1). */
-.root {
-  --series-1: #2a78d6;
-  --series-2: #eb6834;
-  --series-3: #1baf7a;
-  --series-4: #eda100;
-  --good: #006300;
-  --bad: #d03b3b;
-  --neutral: #8a8a85;
-  --grid: rgba(0, 0, 0, 0.12);
-  --track: rgba(0, 0, 0, 0.05);
-  /* Ring around chart markers: the panel surface. */
-  --surface: var(--zen-surface-raised, #fff);
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  padding-bottom: 12px;
+  color: var(--zen-fg-muted);
 }
 
-:global([data-theme="dark"]) .root {
-  --series-1: #3987e5;
-  --series-2: #d95926;
-  --series-3: #199e70;
-  --series-4: #c98500;
-  --good: #0ca30c;
-  --bad: #e66767;
-  --neutral: #8a8a85;
-  --grid: rgba(255, 255, 255, 0.16);
-  --track: rgba(255, 255, 255, 0.06);
+.meta strong {
+  font-weight: 500;
+  color: var(--zen-fg);
+}
+
+/* The answer first: who is ahead, by how much and whether to trust it. */
+.answer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.answer > :only-child {
+  grid-column: 1 / -1;
+}
+
+.verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--zen-primary);
+  color: var(--zen-primary-fg);
+}
+
+.verdictSoft {
+  color: color-mix(in srgb, var(--zen-primary-fg) 66%, transparent);
+  line-height: 1.45;
+}
+
+.verdictTitle {
+  margin: 6px 0 0;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.verdictFigures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin-top: auto;
+}
+
+.verdictFigure {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.count {
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.shareBar {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.share {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 4px 12px;
 }
 
 .swatch {
   display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   flex: none;
+}
+
+.muted {
+  color: var(--zen-fg-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+}
+
+.metricHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
 }
 
 .tableWrap {
   overflow-x: auto;
 }
 
+/* Fixed columns, so the tables of all metrics line up under each other. */
 .table {
   width: 100%;
+  min-width: 780px;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 14px;
 }
 
 .table th {
+  padding: 0 24px 10px 0;
   text-align: left;
-  font-weight: 600;
-  padding: 8px 12px 8px 0;
-  border-bottom: 1px solid var(--grid);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--zen-fg-muted);
   white-space: nowrap;
 }
 
 .table td {
-  padding: 10px 12px 10px 0;
-  border-bottom: 1px solid var(--grid);
+  padding: 14px 24px 14px 0;
+  border-top: 1px solid var(--hairline);
   vertical-align: middle;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.good {
-  color: var(--good);
-  font-weight: 600;
+.table :is(th, td):last-child {
+  width: 260px;
+  padding-inline-end: 0;
 }
 
-.bad {
-  color: var(--bad);
-  font-weight: 600;
+.name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sub {
+  margin-top: 2px;
+  font-size: 13px;
+  color: var(--zen-fg-muted);
+}
+
+.rate {
+  font-size: 18px;
+  letter-spacing: -0.01em;
+}
+
+/* Chance to win: the longer the bar, the surer the result. */
+.meter {
+  width: 96px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  background: var(--on-block-hover);
+  overflow: hidden;
+}
+
+.meter > div {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--zen-fg);
 }
 
 .interval {
@@ -80,49 +186,71 @@
 .funnel {
   display: flex;
   gap: 24px;
-  align-items: flex-end;
   overflow-x: auto;
   padding-top: 8px;
 }
 
 .funnelStep {
   display: flex;
+  flex: 1 0 140px;
   flex-direction: column;
-  gap: 8px;
-  min-width: 120px;
+  gap: 4px;
+  max-width: 240px;
 }
 
 .funnelBars {
   display: flex;
-  gap: 2px;
+  gap: 4px;
   align-items: flex-end;
-  height: 180px;
-  background: var(--track);
-  border-radius: 4px;
-  padding: 0 4px;
+  height: 160px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--on-block);
 }
 
 .funnelBar {
   flex: 1;
-  min-width: 18px;
-  border-radius: 4px 4px 0 0;
+  max-width: 28px;
+  border-radius: 5px 5px 0 0;
 }
 
-.funnelBar:hover {
-  opacity: 0.85;
-}
-
-.shareBar {
+.funnelRow {
   display: flex;
-  gap: 2px;
-  height: 10px;
-  border-radius: 4px;
-  overflow: hidden;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
 }
 
-/* Daily charts: two small multiples on one row, one per row when narrow. */
+.funnelRow b {
+  margin-inline-start: auto;
+  font-weight: 500;
+}
+
+/* Daily charts: two on one row, one per row when narrow. */
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+  gap: 8px;
+}
+
+.warning {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  color: var(--zen-status-warning-fg);
+  background: var(--zen-status-warning-bg);
+  line-height: 1.45;
+}
+
+.warning strong {
+  font-weight: 500;
+}
+
+@media (max-width: 900px) {
+  .answer {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

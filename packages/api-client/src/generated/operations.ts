@@ -298,6 +298,22 @@ export const operations = {
     queryParams: [],
     hasBody: false,
   },
+  deleteWebsitesWebsiteIdExperimentsExperimentId: {
+    operationId: 'deleteWebsitesWebsiteIdExperimentsExperimentId',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  deleteWebsitesWebsiteIdFlagsFlagId: {
+    operationId: 'deleteWebsitesWebsiteIdFlagsFlagId',
+    method: 'delete',
+    path: '/api/websites/{websiteId}/flags/{flagId}',
+    pathParams: ['websiteId', 'flagId'],
+    queryParams: [],
+    hasBody: false,
+  },
   disableTwoFactor: {
     operationId: 'disableTwoFactor',
     method: 'post',
@@ -847,6 +863,14 @@ export const operations = {
       'eventType',
       'match',
     ],
+    hasBody: false,
+  },
+  getFeaturesClientKey: {
+    operationId: 'getFeaturesClientKey',
+    method: 'get',
+    path: '/api/features/{clientKey}',
+    pathParams: ['clientKey'],
+    queryParams: [],
     hasBody: false,
   },
   getLink: {
@@ -2834,6 +2858,78 @@ export const operations = {
     ],
     hasBody: false,
   },
+  getWebsitesWebsiteIdActiveUsers: {
+    operationId: 'getWebsitesWebsiteIdActiveUsers',
+    method: 'get',
+    path: '/api/websites/{websiteId}/active-users',
+    pathParams: ['websiteId'],
+    queryParams: ['startAt', 'endAt', 'startDate', 'endDate', 'timezone', 'unit', 'compare'],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdBusiness: {
+    operationId: 'getWebsitesWebsiteIdBusiness',
+    method: 'get',
+    path: '/api/websites/{websiteId}/business',
+    pathParams: ['websiteId'],
+    queryParams: ['startAt', 'endAt', 'startDate', 'endDate', 'timezone', 'unit', 'compare'],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdExperiments: {
+    operationId: 'getWebsitesWebsiteIdExperiments',
+    method: 'get',
+    path: '/api/websites/{websiteId}/experiments',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdExperimentsExperimentId: {
+    operationId: 'getWebsitesWebsiteIdExperimentsExperimentId',
+    method: 'get',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdExperimentsExperimentIdDaily: {
+    operationId: 'getWebsitesWebsiteIdExperimentsExperimentIdDaily',
+    method: 'get',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}/daily',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: ['metric', 'timezone'],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdExperimentsExperimentIdRecordings: {
+    operationId: 'getWebsitesWebsiteIdExperimentsExperimentIdRecordings',
+    method: 'get',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}/recordings',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: ['variation'],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdExperimentsExperimentIdResults: {
+    operationId: 'getWebsitesWebsiteIdExperimentsExperimentIdResults',
+    method: 'get',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}/results',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: ['refresh', 'dimension'],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdFlags: {
+    operationId: 'getWebsitesWebsiteIdFlags',
+    method: 'get',
+    path: '/api/websites/{websiteId}/flags',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: false,
+  },
+  getWebsitesWebsiteIdFlagsFlagId: {
+    operationId: 'getWebsitesWebsiteIdFlagsFlagId',
+    method: 'get',
+    path: '/api/websites/{websiteId}/flags/{flagId}',
+    pathParams: ['websiteId', 'flagId'],
+    queryParams: [],
+    hasBody: false,
+  },
   getWebsiteUtmMetrics: {
     operationId: 'getWebsiteUtmMetrics',
     method: 'get',
@@ -2938,6 +3034,46 @@ export const operations = {
     pathParams: [],
     queryParams: [],
     hasBody: false,
+  },
+  postWebsitesWebsiteIdExperiments: {
+    operationId: 'postWebsitesWebsiteIdExperiments',
+    method: 'post',
+    path: '/api/websites/{websiteId}/experiments',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  postWebsitesWebsiteIdExperimentsExperimentId: {
+    operationId: 'postWebsitesWebsiteIdExperimentsExperimentId',
+    method: 'post',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  postWebsitesWebsiteIdExperimentsExperimentIdStatus: {
+    operationId: 'postWebsitesWebsiteIdExperimentsExperimentIdStatus',
+    method: 'post',
+    path: '/api/websites/{websiteId}/experiments/{experimentId}/status',
+    pathParams: ['websiteId', 'experimentId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  postWebsitesWebsiteIdFlags: {
+    operationId: 'postWebsitesWebsiteIdFlags',
+    method: 'post',
+    path: '/api/websites/{websiteId}/flags',
+    pathParams: ['websiteId'],
+    queryParams: [],
+    hasBody: true,
+  },
+  postWebsitesWebsiteIdFlagsFlagId: {
+    operationId: 'postWebsitesWebsiteIdFlagsFlagId',
+    method: 'post',
+    path: '/api/websites/{websiteId}/flags/{flagId}',
+    pathParams: ['websiteId', 'flagId'],
+    queryParams: [],
+    hasBody: true,
   },
   record: {
     operationId: 'record',
@@ -3566,6 +3702,30 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Delete websites website id experiments experiment id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `DELETE /api/websites/{websiteId}/experiments/{experimentId}`
+   */
+  deleteWebsitesWebsiteIdExperimentsExperimentId(
+    input: OperationInput<'deleteWebsitesWebsiteIdExperimentsExperimentId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'deleteWebsitesWebsiteIdExperimentsExperimentId'>> {
+    return this.execute('deleteWebsitesWebsiteIdExperimentsExperimentId', input, options);
+  }
+
+  /**
+   * Delete websites website id flags flag id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `DELETE /api/websites/{websiteId}/flags/{flagId}`
+   */
+  deleteWebsitesWebsiteIdFlagsFlagId(
+    input: OperationInput<'deleteWebsitesWebsiteIdFlagsFlagId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'deleteWebsitesWebsiteIdFlagsFlagId'>> {
+    return this.execute('deleteWebsitesWebsiteIdFlagsFlagId', input, options);
+  }
+
+  /**
    * Disable two-factor authentication
    * Disables two-factor authentication for the current user after verifying their password and authenticator code. Rejected when an administrator or team requires it.
    * `POST /api/2fa/disable`
@@ -3779,6 +3939,18 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'getEventDataValues'>> {
     return this.execute('getEventDataValues', input, options);
+  }
+
+  /**
+   * Get features client key
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/features/{clientKey}`
+   */
+  getFeaturesClientKey(
+    input: OperationInput<'getFeaturesClientKey'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getFeaturesClientKey'>> {
+    return this.execute('getFeaturesClientKey', input, options);
   }
 
   /**
@@ -4786,6 +4958,114 @@ export abstract class GeneratedUmamiClient {
   }
 
   /**
+   * Get websites website id active users
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/active-users`
+   */
+  getWebsitesWebsiteIdActiveUsers(
+    input: OperationInput<'getWebsitesWebsiteIdActiveUsers'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdActiveUsers'>> {
+    return this.execute('getWebsitesWebsiteIdActiveUsers', input, options);
+  }
+
+  /**
+   * Get websites website id business
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/business`
+   */
+  getWebsitesWebsiteIdBusiness(
+    input: OperationInput<'getWebsitesWebsiteIdBusiness'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdBusiness'>> {
+    return this.execute('getWebsitesWebsiteIdBusiness', input, options);
+  }
+
+  /**
+   * Get websites website id experiments
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/experiments`
+   */
+  getWebsitesWebsiteIdExperiments(
+    input: OperationInput<'getWebsitesWebsiteIdExperiments'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdExperiments'>> {
+    return this.execute('getWebsitesWebsiteIdExperiments', input, options);
+  }
+
+  /**
+   * Get websites website id experiments experiment id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/experiments/{experimentId}`
+   */
+  getWebsitesWebsiteIdExperimentsExperimentId(
+    input: OperationInput<'getWebsitesWebsiteIdExperimentsExperimentId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdExperimentsExperimentId'>> {
+    return this.execute('getWebsitesWebsiteIdExperimentsExperimentId', input, options);
+  }
+
+  /**
+   * Get websites website id experiments experiment id daily
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/experiments/{experimentId}/daily`
+   */
+  getWebsitesWebsiteIdExperimentsExperimentIdDaily(
+    input: OperationInput<'getWebsitesWebsiteIdExperimentsExperimentIdDaily'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdExperimentsExperimentIdDaily'>> {
+    return this.execute('getWebsitesWebsiteIdExperimentsExperimentIdDaily', input, options);
+  }
+
+  /**
+   * Get websites website id experiments experiment id recordings
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/experiments/{experimentId}/recordings`
+   */
+  getWebsitesWebsiteIdExperimentsExperimentIdRecordings(
+    input: OperationInput<'getWebsitesWebsiteIdExperimentsExperimentIdRecordings'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdExperimentsExperimentIdRecordings'>> {
+    return this.execute('getWebsitesWebsiteIdExperimentsExperimentIdRecordings', input, options);
+  }
+
+  /**
+   * Get websites website id experiments experiment id results
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/experiments/{experimentId}/results`
+   */
+  getWebsitesWebsiteIdExperimentsExperimentIdResults(
+    input: OperationInput<'getWebsitesWebsiteIdExperimentsExperimentIdResults'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdExperimentsExperimentIdResults'>> {
+    return this.execute('getWebsitesWebsiteIdExperimentsExperimentIdResults', input, options);
+  }
+
+  /**
+   * Get websites website id flags
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/flags`
+   */
+  getWebsitesWebsiteIdFlags(
+    input: OperationInput<'getWebsitesWebsiteIdFlags'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdFlags'>> {
+    return this.execute('getWebsitesWebsiteIdFlags', input, options);
+  }
+
+  /**
+   * Get websites website id flags flag id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `GET /api/websites/{websiteId}/flags/{flagId}`
+   */
+  getWebsitesWebsiteIdFlagsFlagId(
+    input: OperationInput<'getWebsitesWebsiteIdFlagsFlagId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'getWebsitesWebsiteIdFlagsFlagId'>> {
+    return this.execute('getWebsitesWebsiteIdFlagsFlagId', input, options);
+  }
+
+  /**
    * Get website utm metrics
    * `GET /api/websites/{websiteId}/utm/metrics`
    */
@@ -4866,6 +5146,66 @@ export abstract class GeneratedUmamiClient {
     options?: RequestOptions,
   ): Promise<OperationOutput<'logout'>> {
     return this.execute('logout', input, options);
+  }
+
+  /**
+   * Create or update websites website id experiments
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `POST /api/websites/{websiteId}/experiments`
+   */
+  postWebsitesWebsiteIdExperiments(
+    input: OperationInput<'postWebsitesWebsiteIdExperiments'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'postWebsitesWebsiteIdExperiments'>> {
+    return this.execute('postWebsitesWebsiteIdExperiments', input, options);
+  }
+
+  /**
+   * Create or update websites website id experiments experiment id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `POST /api/websites/{websiteId}/experiments/{experimentId}`
+   */
+  postWebsitesWebsiteIdExperimentsExperimentId(
+    input: OperationInput<'postWebsitesWebsiteIdExperimentsExperimentId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'postWebsitesWebsiteIdExperimentsExperimentId'>> {
+    return this.execute('postWebsitesWebsiteIdExperimentsExperimentId', input, options);
+  }
+
+  /**
+   * Create or update websites website id experiments experiment id status
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `POST /api/websites/{websiteId}/experiments/{experimentId}/status`
+   */
+  postWebsitesWebsiteIdExperimentsExperimentIdStatus(
+    input: OperationInput<'postWebsitesWebsiteIdExperimentsExperimentIdStatus'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'postWebsitesWebsiteIdExperimentsExperimentIdStatus'>> {
+    return this.execute('postWebsitesWebsiteIdExperimentsExperimentIdStatus', input, options);
+  }
+
+  /**
+   * Create or update websites website id flags
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `POST /api/websites/{websiteId}/flags`
+   */
+  postWebsitesWebsiteIdFlags(
+    input: OperationInput<'postWebsitesWebsiteIdFlags'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'postWebsitesWebsiteIdFlags'>> {
+    return this.execute('postWebsitesWebsiteIdFlags', input, options);
+  }
+
+  /**
+   * Create or update websites website id flags flag id
+   * Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+   * `POST /api/websites/{websiteId}/flags/{flagId}`
+   */
+  postWebsitesWebsiteIdFlagsFlagId(
+    input: OperationInput<'postWebsitesWebsiteIdFlagsFlagId'>,
+    options?: RequestOptions,
+  ): Promise<OperationOutput<'postWebsitesWebsiteIdFlagsFlagId'>> {
+    return this.execute('postWebsitesWebsiteIdFlagsFlagId', input, options);
   }
 
   /**

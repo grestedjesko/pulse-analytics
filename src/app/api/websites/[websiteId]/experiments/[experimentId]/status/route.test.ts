@@ -2,6 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { parseRequest } from '@/lib/request';
 import { canUpdateWebsite } from '@/permissions';
 import {
+  completeExperiment,
   getActiveFlagExperiment,
   getWebsiteExperiment,
   updateExperiment,
@@ -13,6 +14,7 @@ vi.mock('@/lib/request', () => ({ parseRequest: vi.fn() }));
 vi.mock('@/permissions', () => ({ canUpdateWebsite: vi.fn() }));
 
 vi.mock('@/queries/prisma/experiment', () => ({
+  completeExperiment: vi.fn(),
   getActiveFlagExperiment: vi.fn(),
   getWebsiteExperiment: vi.fn(),
   updateExperiment: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock('@/queries/prisma/experiment', () => ({
 
 const parseRequestMock = vi.mocked(parseRequest);
 const canUpdateWebsiteMock = vi.mocked(canUpdateWebsite);
+const completeExperimentMock = vi.mocked(completeExperiment);
 const getActiveFlagExperimentMock = vi.mocked(getActiveFlagExperiment);
 const getWebsiteExperimentMock = vi.mocked(getWebsiteExperiment);
 const updateExperimentMock = vi.mocked(updateExperiment);
@@ -90,18 +93,38 @@ test('resuming a paused experiment is not blocked by itself', async () => {
   expect(updateExperimentMock).toHaveBeenCalledWith('exp-1', { status: 'running' });
 });
 
-test('completing with a winner', async () => {
+test('completing with a winner rolls its value out through the flag', async () => {
   allow({ status: 'completed', winner: 'new-packages' });
-  getWebsiteExperimentMock.mockResolvedValue({ ...experiment, status: 'running' } as any);
+  const running = { ...experiment, status: 'running' };
+  getWebsiteExperimentMock.mockResolvedValue(running as any);
+  completeExperimentMock.mockResolvedValue({ ...running, status: 'completed' } as any);
 
   const response = await POST(request(), { params });
 
   expect(response.status).toBe(200);
-  expect(updateExperimentMock).toHaveBeenCalledWith('exp-1', {
-    status: 'completed',
-    endedAt: expect.any(Date),
-    winner: 'new-packages',
-  });
+  expect(completeExperimentMock).toHaveBeenCalledWith(
+    running,
+    { status: 'completed', endedAt: expect.any(Date), winner: 'new-packages' },
+    experiment.variations[1],
+  );
+});
+
+test('completing without a winner leaves the flag alone', async () => {
+  allow({ status: 'completed', winner: null });
+  getWebsiteExperimentMock.mockResolvedValue({ ...experiment, status: 'paused' } as any);
+  completeExperimentMock.mockResolvedValue({ ...experiment, status: 'completed' } as any);
+
+  expect((await POST(request(), { params })).status).toBe(200);
+  expect(completeExperimentMock.mock.calls[0][1].winner).toBeNull();
+  expect(completeExperimentMock.mock.calls[0][2]).toBeUndefined();
+});
+
+test('completing twice at once is a 400 for the second', async () => {
+  allow({ status: 'completed', winner: 'new-packages' });
+  getWebsiteExperimentMock.mockResolvedValue({ ...experiment, status: 'running' } as any);
+  completeExperimentMock.mockResolvedValue(null);
+
+  expect((await POST(request(), { params })).status).toBe(400);
 });
 
 test('an invalid transition is a 400', async () => {

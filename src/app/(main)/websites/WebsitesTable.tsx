@@ -1,10 +1,9 @@
-import { DataColumn, DataTable, type DataTableProps, Icon, Text } from '@umami/react-zen';
+import { DataColumn, DataTable, type DataTableProps, Text } from '@umami/react-zen';
 import { type ReactNode, useMemo } from 'react';
 import { DateDistance } from '@/components/common/DateDistance';
 import { LinkButton } from '@/components/common/LinkButton';
 import { SortableLabel } from '@/components/common/SortableLabel';
 import { useMessages, useNavigation, useWebsiteListChartsQuery } from '@/components/hooks';
-import { SquarePen } from '@/components/icons';
 import { decodePunycodeDomain } from '@/lib/format';
 import { WebsiteSparkline } from './WebsiteSparkline';
 
@@ -77,15 +76,13 @@ export function WebsitesTable({
         {(row: any) => <DateDistance date={new Date(row.createdAt)} />}
       </DataColumn>
       {showActions && (
-        <DataColumn id="action" label=" " align="end" width="48px">
+        <DataColumn id="action" label=" " align="end" width="130px">
           {(row: any) => {
             const websiteId = row.id;
 
             return (
               <LinkButton href={renderUrl(`/websites/${websiteId}/settings`)} variant="quiet">
-                <Icon>
-                  <SquarePen />
-                </Icon>
+                {t(labels.settings)}
               </LinkButton>
             );
           }}

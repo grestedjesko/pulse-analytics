@@ -9,6 +9,7 @@ interface IconLabelProps extends RowProps {
   labelProps?: Partial<TextProps>;
 }
 
+// Words carry the meaning: the icon shows only where there is no text for it.
 export function IconLabel({
   icon,
   label,
@@ -20,7 +21,7 @@ export function IconLabel({
 }: IconLabelProps) {
   return (
     <Row alignItems="center" gap="2" {...props}>
-      <Icon {...iconProps}>{icon}</Icon>
+      {icon && !label && !children && <Icon {...iconProps}>{icon}</Icon>}
       {label && (
         <Text weight={weight} {...labelProps}>
           {label}

@@ -24,10 +24,6 @@ vi.mock('@/components/hooks', async () => {
   };
 });
 
-vi.mock('@/components/common/Avatar', () => ({
-  Avatar: () => <div>Avatar</div>,
-}));
-
 vi.mock('@/components/common/LoadingPanel', () => ({
   LoadingPanel: ({ children, data }: { children: React.ReactNode; data: unknown }) =>
     data ? <div>{children}</div> : null,

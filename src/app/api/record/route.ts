@@ -9,6 +9,7 @@ import { parseToken } from '@/lib/jwt';
 import { fetchAccount, fetchTeam } from '@/lib/load';
 import { getRecorderConfig } from '@/lib/recorder';
 import { getReplayEventCount } from '@/lib/replay';
+import { isSessionReplayDisabled } from '@/lib/replay-retention';
 import { parseRequest } from '@/lib/request';
 import { badRequest, forbidden, json, payloadTooLarge, serverError } from '@/lib/response';
 import { getWebsite } from '@/queries/prisma';
@@ -103,6 +104,10 @@ export function OPTIONS() {
 
 export async function POST(request: Request) {
   try {
+    if (isSessionReplayDisabled()) {
+      return withCorsHeaders(json({ ok: false, reason: 'recorder_disabled' }));
+    }
+
     const requestBodySize = await getRequestBodySize(request);
 
     if (requestBodySize && requestBodySize > MAX_RECORD_REQUEST_BYTES) {

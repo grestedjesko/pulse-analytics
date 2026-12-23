@@ -1,4 +1,5 @@
-import { Column, Label, Text, TextField } from '@umami/react-zen';
+import { Column, Text, TextField } from '@umami/react-zen';
+import panel from '@/components/common/Panel.module.css';
 import { useConfig, useMessages } from '@/components/hooks';
 
 const SCRIPT_NAME = 'script.js';
@@ -34,7 +35,7 @@ export function WebsiteTrackingCode({
 
   return (
     <Column gap>
-      {showHeader && <Label>{t(labels.trackingCode)}</Label>}
+      {showHeader && <h2 className={panel.title}>{t(labels.trackingCode)}</h2>}
       <Text color="muted">{t(messages.trackingCode)}</Text>
       <TextField
         value={code}

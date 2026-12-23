@@ -21,8 +21,8 @@ export function SessionsPage({ websiteId }) {
   };
 
   return (
-    <Column gap="3">
-      <WebsiteControls websiteId={websiteId} />
+    <Column gap="2">
+      <WebsiteControls websiteId={websiteId} title={t(labels.sessions)} />
       <SessionModal websiteId={websiteId} />
       <Panel minWidth="0" width="100%" style={{ overflow: 'hidden' }}>
         <Tabs

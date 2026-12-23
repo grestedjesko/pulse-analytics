@@ -1,19 +1,22 @@
 'use client';
-import { Code, Column, DataColumn, DataTable, Row, Switch, Text } from '@umami/react-zen';
+import { Column, Switch } from '@umami/react-zen';
 import { ConfirmationForm } from '@/components/common/ConfirmationForm';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { Panel } from '@/components/common/Panel';
-import { SectionHeader } from '@/components/common/SectionHeader';
+import { PageTitle } from '@/components/common/PageTitle';
 import { useExperimentText, useFlagsQuery } from '@/components/experiments/hooks';
+import styles from '@/components/experiments/RowList.module.css';
 import { useDeleteQuery, useUpdateQuery } from '@/components/hooks';
-import { Edit, Plus, Trash } from '@/components/icons';
 import { DialogButton } from '@/components/input/DialogButton';
+import { rolledOutBy } from '@/lib/experiments/present';
 import { formatFlagValue } from '@/lib/experiments/values';
 import { FlagEditForm, type FlagRecord, flagPayload } from './FlagEditForm';
 
-type FlagRow = FlagRecord & { experiments: { name: string; status: string }[] };
+type FlagRow = FlagRecord & {
+  experiments: { name: string; status: string; winner?: string | null; variations?: unknown }[];
+};
 
 function FlagEnabledSwitch({ websiteId, flag }: { websiteId: string; flag: FlagRow }) {
+  const text = useExperimentText();
   const { mutateAsync, isPending, touch } = useUpdateQuery(
     `/websites/${websiteId}/flags/${flag.id}`,
   );
@@ -22,7 +25,14 @@ function FlagEnabledSwitch({ websiteId, flag }: { websiteId: string; flag: FlagR
     await mutateAsync(flagPayload(flag, { enabled }), { onSuccess: () => touch('flags') });
   };
 
-  return <Switch isSelected={flag.enabled} isDisabled={isPending} onChange={handleChange} />;
+  return (
+    <Switch
+      aria-label={`${text.enabled}: ${flag.key}`}
+      isSelected={flag.enabled}
+      isDisabled={isPending}
+      onChange={handleChange}
+    />
+  );
 }
 
 function FlagDeleteButton({ websiteId, flag }: { websiteId: string; flag: FlagRow }) {
@@ -32,7 +42,7 @@ function FlagDeleteButton({ websiteId, flag }: { websiteId: string; flag: FlagRo
   );
 
   return (
-    <DialogButton icon={<Trash />} title={text.delete} variant="quiet" width="500px">
+    <DialogButton label={text.delete} title={text.delete} variant="quiet" width="500px">
       {({ close }) => (
         <ConfirmationForm
           message={`${text.delete} ${flag.key}?`}
@@ -55,74 +65,81 @@ function FlagDeleteButton({ websiteId, flag }: { websiteId: string; flag: FlagRo
   );
 }
 
+// What people get from the flag right now, in words.
+function FlagValue({ flag }: { flag: FlagRow }) {
+  const text = useExperimentText();
+  const finished = rolledOutBy(flag);
+
+  if (!flag.rollout) {
+    return <div>{formatFlagValue(flag.defaultValue)}</div>;
+  }
+
+  return finished ? (
+    <>
+      <div>{formatFlagValue(flag.rollout.value)}</div>
+      <div className={styles.muted}>{`${text.rolledOut}: ${finished.name}`}</div>
+    </>
+  ) : (
+    <>
+      <div>{`${formatFlagValue(flag.rollout.value)} ${text.rolloutFor} ${flag.rollout.percent}%`}</div>
+      <div className={styles.muted}>
+        {`${text.defaultValue}: ${formatFlagValue(flag.defaultValue)}`}
+      </div>
+    </>
+  );
+}
+
 export function FlagsPage({ websiteId }: { websiteId: string }) {
   const text = useExperimentText();
   const { data, isLoading, error } = useFlagsQuery(websiteId);
   const flags: FlagRow[] = data?.data ?? [];
 
+  const createButton = (
+    <DialogButton label={text.newFlag} title={text.newFlag} variant="primary" width="560px">
+      {({ close }) => <FlagEditForm websiteId={websiteId} onClose={close} />}
+    </DialogButton>
+  );
+
   return (
-    <Column gap>
-      <SectionHeader title={text.flags}>
-        <DialogButton
-          icon={<Plus />}
-          label={text.newFlag}
-          title={text.newFlag}
-          variant="primary"
-          width="560px"
-        >
-          {({ close }) => <FlagEditForm websiteId={websiteId} onClose={close} />}
-        </DialogButton>
-      </SectionHeader>
-      <Panel>
-        <LoadingPanel data={data} isLoading={isLoading} error={error}>
-          {flags.length === 0 ? (
-            <Text color="muted">{text.noFlags}</Text>
-          ) : (
-            <DataTable data={flags}>
-              <DataColumn id="key" label={text.key} style={{ minWidth: 220 }}>
-                {(flag: FlagRow) => (
-                  <Column gap="1">
-                    <Code style={{ whiteSpace: 'nowrap' }}>{flag.key}</Code>
-                    {flag.description && <Text color="muted">{flag.description}</Text>}
-                  </Column>
-                )}
-              </DataColumn>
-              <DataColumn id="defaultValue" label={text.defaultValue}>
-                {(flag: FlagRow) => <Code>{formatFlagValue(flag.defaultValue)}</Code>}
-              </DataColumn>
-              <DataColumn id="rollout" label={text.rollout}>
-                {(flag: FlagRow) =>
-                  flag.rollout ? (
-                    <Text>
-                      {flag.rollout.percent}% → <Code>{formatFlagValue(flag.rollout.value)}</Code>
-                    </Text>
-                  ) : (
-                    <Text color="muted">—</Text>
-                  )
-                }
-              </DataColumn>
-              <DataColumn id="experiment" label={text.experiment}>
-                {(flag: FlagRow) => {
-                  const active = flag.experiments.find(
-                    e => e.status === 'running' || e.status === 'paused',
-                  );
-                  return active ? (
-                    <Text>
-                      {active.name} · {text[active.status as 'running' | 'paused']}
-                    </Text>
-                  ) : (
-                    <Text color="muted">—</Text>
-                  );
-                }}
-              </DataColumn>
-              <DataColumn id="enabled" label={text.enabled} width="100px">
-                {(flag: FlagRow) => <FlagEnabledSwitch websiteId={websiteId} flag={flag} />}
-              </DataColumn>
-              <DataColumn id="actions" label="" width="100px">
-                {(flag: FlagRow) => (
-                  <Row gap="1">
+    <Column gap="2">
+      <PageTitle title={text.flags} description={text.flagsHint}>
+        {flags.length > 0 && createButton}
+      </PageTitle>
+      <LoadingPanel data={data} isLoading={isLoading} error={error}>
+        {flags.length === 0 ? (
+          <div className={styles.empty}>
+            {text.noFlags}
+            {createButton}
+          </div>
+        ) : (
+          <div className={styles.list}>
+            {flags.map(flag => {
+              const active = flag.experiments.find(
+                e => e.status === 'running' || e.status === 'paused',
+              );
+              return (
+                <div key={flag.id} className={`${styles.row} ${styles.flag}`}>
+                  <FlagEnabledSwitch websiteId={websiteId} flag={flag} />
+                  <div>
+                    <div className={styles.title}>{flag.key}</div>
+                    {flag.description && <div className={styles.muted}>{flag.description}</div>}
+                  </div>
+                  <div className={styles.detail}>
+                    <FlagValue flag={flag} />
+                  </div>
+                  <div className={styles.detail}>
+                    {active && (
+                      <>
+                        <div>{active.name}</div>
+                        <div className={styles.muted}>
+                          {`${text.experiment}: ${text[active.status as 'running' | 'paused'].toLowerCase()}`}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                  <div className={styles.actions}>
                     <DialogButton
-                      icon={<Edit />}
+                      label={text.edit}
                       title={`${text.edit}: ${flag.key}`}
                       variant="quiet"
                       width="560px"
@@ -132,13 +149,13 @@ export function FlagsPage({ websiteId }: { websiteId: string }) {
                       )}
                     </DialogButton>
                     <FlagDeleteButton websiteId={websiteId} flag={flag} />
-                  </Row>
-                )}
-              </DataColumn>
-            </DataTable>
-          )}
-        </LoadingPanel>
-      </Panel>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </LoadingPanel>
     </Column>
   );
 }

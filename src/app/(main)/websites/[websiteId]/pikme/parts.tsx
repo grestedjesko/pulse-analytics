@@ -1,12 +1,11 @@
 'use client';
-import { Column, DataTable, Heading, Icon, Row, Text } from '@umami/react-zen';
+import { DataTable } from '@umami/react-zen';
 import type { CSSProperties, ReactNode } from 'react';
-import { LinkButton } from '@/components/common/LinkButton';
 import { Panel } from '@/components/common/Panel';
 import { useExperimentText } from '@/components/experiments/hooks';
-import { useNavigation } from '@/components/hooks';
-import { Settings } from '@/components/icons';
-import { WebsiteDateFilter } from '@/components/input/WebsiteDateFilter';
+import { useLocale } from '@/components/hooks/useLocale';
+import { ChangeLabel } from '@/components/metrics/ChangeLabel';
+import { StatTile, StatTiles } from '@/components/metrics/StatTile';
 import type { CohortRow } from '@/queries/sql/business/getBusinessReport';
 import styles from './pikme.module.css';
 
@@ -23,75 +22,37 @@ export const ratio = (part: number, whole: number) => (whole ? (part / whole) * 
 export const sum = <T,>(rows: T[], pick: (row: T) => number) =>
   rows.reduce((total, row) => total + pick(row), 0);
 
-// One thin row instead of the site header: the section on the left, the period
-// and the site settings on the right.
-export function PageBar({
-  websiteId,
-  title,
-  withDates = true,
-}: {
-  websiteId: string;
-  title: string;
-  withDates?: boolean;
-}) {
-  const text = useExperimentText();
-  const { renderUrl } = useNavigation();
-
-  return (
-    <Row alignItems="center" justifyContent="space-between" gap="3" wrap="wrap">
-      <Heading size="xl">{title}</Heading>
-      <Row alignItems="center" gap="2">
-        {withDates && <WebsiteDateFilter websiteId={websiteId} />}
-        <LinkButton
-          href={renderUrl(`/websites/${websiteId}/settings`, false)}
-          variant="quiet"
-          aria-label={text.settings}
-        >
-          <Icon>
-            <Settings />
-          </Icon>
-        </LinkButton>
-      </Row>
-    </Row>
-  );
-}
-
 export interface Kpi {
   label: string;
   value: string;
-  // Change against the previous period, already formatted with its sign.
-  change?: string;
+  // Change against the previous period. `reverse`: growth is bad news (churn).
+  change?: { value: number; label: string; reverse?: boolean };
 }
 
-// The headline numbers in one row, in the same order as the charts below.
-export function Kpis({ items, note }: { items: Kpi[]; note?: string }) {
+// The headline numbers in one row, in the same order as the charts below. With
+// `lead` the first one is the number to read first.
+export function Kpis({ items, note, lead }: { items: Kpi[]; note?: string; lead?: boolean }) {
   return (
-    <Panel>
-      <Column gap="3">
-        <div className={styles.kpis}>
-          {items.map(item => (
-            <Column key={item.label} gap="1" className={styles.kpi}>
-              <Text color="muted" size="sm">
-                {item.label}
-              </Text>
-              <Text size="2xl" weight="bold" className={styles.figure}>
-                {item.value}
-              </Text>
-              {item.change && (
-                <Text color="muted" size="sm" className={styles.figure}>
-                  {item.change}
-                </Text>
-              )}
-            </Column>
-          ))}
-        </div>
-        {note && (
-          <Text color="muted" size="sm">
-            {note}
-          </Text>
-        )}
-      </Column>
-    </Panel>
+    <div className={styles.kpis}>
+      <StatTiles>
+        {items.map(({ label, value, change }, index) => (
+          <StatTile
+            key={label}
+            label={label}
+            value={value}
+            lead={lead && index === 0}
+            mark={
+              change && (
+                <ChangeLabel value={change.value} reverseColors={change.reverse}>
+                  {change.label}
+                </ChangeLabel>
+              )
+            }
+          />
+        ))}
+      </StatTiles>
+      {note && <p className={styles.note}>{note}</p>}
+    </div>
   );
 }
 
@@ -105,13 +66,10 @@ export function Table({
   children: ReactNode;
 }) {
   return (
-    <Panel>
-      <Column gap="3">
-        <Text weight="bold">{title}</Text>
-        <div className={styles.table}>
-          <DataTable data={data}>{children}</DataTable>
-        </div>
-      </Column>
+    <Panel title={title}>
+      <div className={styles.table}>
+        <DataTable data={data}>{children}</DataTable>
+      </div>
     </Panel>
   );
 }
@@ -128,47 +86,41 @@ export function Cohorts({
   depth: number;
 }) {
   const text = useExperimentText();
+  const { locale } = useLocale();
+  const weekStart = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
 
   return (
-    <Panel>
-      <Column gap="3">
-        <Column gap="1">
-          <Text weight="bold">{title}</Text>
-          <Text color="muted" size="sm">
-            {hint}
-          </Text>
-        </Column>
-        <div className={styles.scroll}>
-          <table className={styles.cohorts}>
-            <thead>
-              <tr>
-                <th>{text.cohort}</th>
-                <th>{text.size}</th>
-                {Array.from({ length: depth }, (_, week) => (
-                  <th key={week}>{`${text.week} ${week}`}</th>
+    <Panel title={title} description={hint}>
+      <div className={styles.scroll}>
+        <table className={styles.cohorts}>
+          <thead>
+            <tr>
+              <th>{text.cohort}</th>
+              <th>{text.size}</th>
+              {Array.from({ length: depth }, (_, week) => (
+                <th key={week}>{`${text.week} ${week}`}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(row => (
+              <tr key={row.weekStart}>
+                <td>{weekStart.format(new Date(`${row.weekStart}T00:00:00`))}</td>
+                <td>{count(row.size)}</td>
+                {row.retention.map((value, week) => (
+                  <td
+                    key={week}
+                    className={value == null ? undefined : styles.cell}
+                    style={{ '--share': value ?? 0 } as CSSProperties}
+                  >
+                    {value == null ? '' : percent(value)}
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody>
-              {rows.map(row => (
-                <tr key={row.weekStart}>
-                  <td>{row.weekStart}</td>
-                  <td>{count(row.size)}</td>
-                  {row.retention.map((value, week) => (
-                    <td
-                      key={week}
-                      className={value == null ? undefined : styles.cell}
-                      style={{ '--share': value ?? 0 } as CSSProperties}
-                    >
-                      {value == null ? '' : percent(value)}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Column>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </Panel>
   );
 }

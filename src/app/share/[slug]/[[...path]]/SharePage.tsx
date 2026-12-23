@@ -1,20 +1,14 @@
 'use client';
-import { Column, Grid, Row, useTheme } from '@umami/react-zen';
+import { Column, useTheme } from '@umami/react-zen';
 import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { BoardViewPage } from '@/app/(main)/boards/[boardId]/BoardViewPage';
 import { LinkPage } from '@/app/(main)/links/[linkId]/LinkPage';
 import { PixelPage } from '@/app/(main)/pixels/[pixelId]/PixelPage';
-import { AttributionPage } from '@/app/(main)/websites/[websiteId]/(reports)/attribution/AttributionPage';
-import { BreakdownPage } from '@/app/(main)/websites/[websiteId]/(reports)/breakdown/BreakdownPage';
+import styles from '@/app/(main)/Shell.module.css';
 import { FunnelsPage } from '@/app/(main)/websites/[websiteId]/(reports)/funnels/FunnelsPage';
-import { GoalsPage } from '@/app/(main)/websites/[websiteId]/(reports)/goals/GoalsPage';
-import { JourneysPage } from '@/app/(main)/websites/[websiteId]/(reports)/journeys/JourneysPage';
-import { PerformancePage } from '@/app/(main)/websites/[websiteId]/(reports)/performance/PerformancePage';
 import { RetentionPage } from '@/app/(main)/websites/[websiteId]/(reports)/retention/RetentionPage';
 import { RevenuePage } from '@/app/(main)/websites/[websiteId]/(reports)/revenue/RevenuePage';
-import { UTMPage } from '@/app/(main)/websites/[websiteId]/(reports)/utm/UTMPage';
-import { ComparePage } from '@/app/(main)/websites/[websiteId]/compare/ComparePage';
 import { EventsPage } from '@/app/(main)/websites/[websiteId]/events/EventsPage';
 import { RealtimePage } from '@/app/(main)/websites/[websiteId]/realtime/RealtimePage';
 import { SessionsPage } from '@/app/(main)/websites/[websiteId]/sessions/SessionsPage';
@@ -26,6 +20,7 @@ import { useShare } from '@/components/hooks';
 import { MobileMenuButton } from '@/components/input/MobileMenuButton';
 import { ENTITY_TYPE } from '@/lib/constants';
 import { getShareTheme } from '@/lib/share';
+import { ShareBranding } from './ShareBranding';
 import { ShareFooter } from './ShareFooter';
 import { ShareNav } from './ShareNav';
 
@@ -35,16 +30,9 @@ const PAGE_COMPONENTS: Record<string, React.ComponentType<{ websiteId: string }>
   events: EventsPage,
   sessions: SessionsPage,
   realtime: RealtimePage,
-  performance: PerformancePage,
-  compare: ComparePage,
-  breakdown: BreakdownPage,
-  goals: GoalsPage,
   funnels: FunnelsPage,
-  journeys: JourneysPage,
   retention: RetentionPage,
-  utm: UTMPage,
   revenue: RevenuePage,
-  attribution: AttributionPage,
 };
 
 function getSharePath(pathname: string) {
@@ -60,14 +48,6 @@ function getSharePath(pathname: string) {
 }
 
 export function SharePage() {
-  const [navCollapsed, setNavCollapsed] = useState(
-    () => typeof window !== 'undefined' && localStorage.getItem('share:navCollapsed') === 'true',
-  );
-
-  const handleCollapse = (value: boolean) => {
-    localStorage.setItem('share:navCollapsed', String(value));
-    setNavCollapsed(value);
-  };
   const share = useShare();
   const { initTheme } = useTheme();
   const router = useRouter();
@@ -86,7 +66,8 @@ export function SharePage() {
 
   // Check if the requested path is allowed
   const pageKey = path || '';
-  const isAllowed = pageKey === '' || parameters[pageKey] === true;
+  // Older shares may still enable sections that no longer exist.
+  const isAllowed = pageKey === '' || (pageKey in PAGE_COMPONENTS && parameters[pageKey] === true);
 
   const entityPage =
     shareType === ENTITY_TYPE.board && boardId ? (
@@ -116,28 +97,25 @@ export function SharePage() {
     return null;
   }
 
-  const PageComponent = PAGE_COMPONENTS[pageKey] || WebsitePage;
+  const PageComponent = PAGE_COMPONENTS[pageKey];
 
   return (
-    <Grid columns={{ base: '1fr', lg: `${navCollapsed ? '60px' : '240px'} 1fr` }} width="100%">
-      <Row display={{ base: 'flex', lg: 'none' }} alignItems="center" gap padding="3">
-        <MobileMenuButton>
-          {({ close }) => {
-            return <ShareNav onItemClick={close} />;
-          }}
-        </MobileMenuButton>
-      </Row>
-      <Column display={{ base: 'none', lg: 'flex' }} marginRight="2">
-        <ShareNav collapsed={navCollapsed} onCollapse={handleCollapse} />
-      </Column>
-      <PageBody gap>
-        <WebsiteProvider websiteId={websiteId}>
-          <Column>
-            <WebsiteHeader showActions={false} allowLink={false} />
-            <PageComponent websiteId={websiteId} />
-          </Column>
-        </WebsiteProvider>
-      </PageBody>
-    </Grid>
+    <div className={styles.shell}>
+      <div className={styles.mobileBar}>
+        <ShareBranding />
+        <MobileMenuButton>{({ close }) => <ShareNav onItemClick={close} />}</MobileMenuButton>
+      </div>
+      <ShareNav />
+      <main className={styles.main}>
+        <PageBody gap>
+          <WebsiteProvider websiteId={websiteId}>
+            <Column>
+              <WebsiteHeader showActions={false} allowLink={false} />
+              <PageComponent websiteId={websiteId} />
+            </Column>
+          </WebsiteProvider>
+        </PageBody>
+      </main>
+    </div>
   );
 }

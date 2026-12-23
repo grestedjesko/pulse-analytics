@@ -166,3 +166,39 @@ export function buildMetricViews(
     };
   });
 }
+
+export function formatChance(value: number | null | undefined) {
+  if (value == null) return '—';
+  if (value < 0.001) return '< 0.1%';
+  if (value > 0.999) return '> 99.9%';
+  return `${(value * 100).toFixed(1)}%`;
+}
+
+export function formatPValue(value: number) {
+  return value < 0.001 ? value.toExponential(1) : value.toFixed(3);
+}
+
+interface FlagForView {
+  rollout?: { value: unknown; percent: number } | null;
+  experiments: {
+    name: string;
+    status: string;
+    winner?: string | null;
+    variations?: unknown;
+  }[];
+}
+
+// The finished experiment whose winner the flag now serves to everyone, if any.
+// A rollout edited by hand afterwards no longer matches and is not attributed.
+export function rolledOutBy<T extends FlagForView>(flag: T): T['experiments'][number] | undefined {
+  if (flag.rollout?.percent !== 100) return undefined;
+
+  const served = JSON.stringify(flag.rollout.value);
+
+  return flag.experiments.find(experiment => {
+    const variations = (experiment.variations ?? []) as { key: string; value: unknown }[];
+    const winner = variations.find(v => v.key === experiment.winner);
+
+    return experiment.status === 'completed' && !!winner && JSON.stringify(winner.value) === served;
+  });
+}

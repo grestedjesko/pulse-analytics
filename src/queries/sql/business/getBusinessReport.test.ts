@@ -13,6 +13,8 @@ const db = vi.hoisted(() => ({ client: null as any }));
 vi.mock('@/lib/prisma', () => ({
   default: {
     rawQuery: (sql: string, data: Record<string, any>) => rawQueryOn(db.client, sql, data),
+    rawTransaction: (run: any) =>
+      run((sql: string, data: Record<string, any>) => rawQueryOn(db.client, sql, data)),
   },
 }));
 

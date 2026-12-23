@@ -1,18 +1,19 @@
 'use client';
-import { Code, Column, DataColumn, DataTable, Text } from '@umami/react-zen';
+import { Column } from '@umami/react-zen';
+import { useState } from 'react';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
-import { Panel } from '@/components/common/Panel';
-import { SectionHeader } from '@/components/common/SectionHeader';
-import {
-  useExperimentsQuery,
-  useExperimentText,
-  useFlagsQuery,
-} from '@/components/experiments/hooks';
-import { useNavigation } from '@/components/hooks';
-import { Plus } from '@/components/icons';
+import { PageTitle } from '@/components/common/PageTitle';
+import { useExperimentsQuery, useExperimentText } from '@/components/experiments/hooks';
+import styles from '@/components/experiments/RowList.module.css';
+import { StatusBadge } from '@/components/experiments/StatusBadge';
+import { useLocale, useNavigation } from '@/components/hooks';
 import { DialogButton } from '@/components/input/DialogButton';
+import { FilterButtons } from '@/components/input/FilterButtons';
 import { ExperimentEditForm, type ExperimentRecord } from './ExperimentEditForm';
+
+const ALL = 'all';
+const STATUSES = ['running', 'paused', 'draft', 'completed'] as const;
 
 export function daysRunning(experiment: Pick<ExperimentRecord, 'startedAt' | 'endedAt'>) {
   if (!experiment.startedAt) return null;
@@ -25,63 +26,94 @@ export function daysRunning(experiment: Pick<ExperimentRecord, 'startedAt' | 'en
   );
 }
 
+export function useDaysRunning() {
+  const { locale } = useLocale();
+  const format = new Intl.NumberFormat(locale, {
+    style: 'unit',
+    unit: 'day',
+    unitDisplay: 'long',
+  });
+
+  return (experiment: Pick<ExperimentRecord, 'startedAt' | 'endedAt'>) => {
+    const days = daysRunning(experiment);
+    return days == null ? undefined : format.format(days);
+  };
+}
+
 export function ExperimentsPage({ websiteId }: { websiteId: string }) {
   const text = useExperimentText();
   const { renderUrl } = useNavigation();
+  const formatDays = useDaysRunning();
   const { data, isLoading, error } = useExperimentsQuery(websiteId);
-  const { data: flags } = useFlagsQuery(websiteId);
   const experiments: ExperimentRecord[] = data?.data ?? [];
-  const hasFlags = (flags?.data ?? []).length > 0;
+  const [picked, setPicked] = useState<string>(ALL);
+  const countOf = (status: string) => experiments.filter(e => e.status === status).length;
+  // Only the statuses in use, so there is never a button leading to nothing.
+  const filters = [
+    { id: ALL, label: `${text.all} ${experiments.length}` },
+    ...STATUSES.filter(status => countOf(status) > 0).map(status => ({
+      id: status,
+      label: `${text[status]} ${countOf(status)}`,
+    })),
+  ];
+  const filter = filters.some(item => item.id === picked) ? picked : ALL;
+  const shown = experiments.filter(e => filter === ALL || e.status === filter);
+
+  const createButton = (
+    <DialogButton
+      label={text.newExperiment}
+      title={text.newExperiment}
+      variant="primary"
+      width="920px"
+    >
+      {({ close }) => <ExperimentEditForm websiteId={websiteId} onClose={close} />}
+    </DialogButton>
+  );
 
   return (
-    <Column gap>
-      <SectionHeader title={text.experiments}>
-        <DialogButton
-          icon={<Plus />}
-          label={text.newExperiment}
-          title={text.newExperiment}
-          variant="primary"
-          width="900px"
-          isDisabled={!hasFlags}
-        >
-          {({ close }) => <ExperimentEditForm websiteId={websiteId} onClose={close} />}
-        </DialogButton>
-      </SectionHeader>
-      {!hasFlags && <Text color="muted">{text.createFlagFirst}</Text>}
-      <Panel>
-        <LoadingPanel data={data} isLoading={isLoading} error={error}>
-          {experiments.length === 0 ? (
-            <Text color="muted">{text.noExperiments}</Text>
-          ) : (
-            <DataTable data={experiments}>
-              <DataColumn id="name" label={text.name}>
-                {(experiment: ExperimentRecord) => (
-                  <Column gap="1">
-                    <Link href={renderUrl(`/websites/${websiteId}/experiments/${experiment.id}`)}>
-                      {experiment.name}
-                    </Link>
-                    <Code>{experiment.key}</Code>
-                  </Column>
-                )}
-              </DataColumn>
-              <DataColumn id="flag" label={text.flag}>
-                {(experiment: ExperimentRecord) => <Code>{experiment.flag?.key}</Code>}
-              </DataColumn>
-              <DataColumn id="status" label={text.status}>
-                {(experiment: ExperimentRecord) => <Text>{text[experiment.status]}</Text>}
-              </DataColumn>
-              <DataColumn id="variations" label={text.variations}>
-                {(experiment: ExperimentRecord) => (
-                  <Text>{experiment.variations.map(v => v.name).join(' · ')}</Text>
-                )}
-              </DataColumn>
-              <DataColumn id="days" label={text.days}>
-                {(experiment: ExperimentRecord) => <Text>{daysRunning(experiment) ?? '—'}</Text>}
-              </DataColumn>
-            </DataTable>
-          )}
-        </LoadingPanel>
-      </Panel>
+    <Column gap="2">
+      <PageTitle title={text.abTests} description={text.experimentsHint}>
+        {experiments.length > 0 && createButton}
+      </PageTitle>
+      <LoadingPanel data={data} isLoading={isLoading} error={error}>
+        {experiments.length === 0 ? (
+          <div className={styles.empty}>
+            {text.noExperiments}
+            {createButton}
+          </div>
+        ) : (
+          <Column gap="2">
+            {filters.length > 2 && (
+              <FilterButtons items={filters} value={filter} onChange={setPicked} />
+            )}
+            <div className={styles.list}>
+              {shown.map(experiment => (
+                <Link
+                  key={experiment.id}
+                  href={renderUrl(`/websites/${websiteId}/experiments/${experiment.id}`)}
+                  className={`${styles.row} ${styles.link} ${styles.experiment}`}
+                >
+                  <div>
+                    <div className={styles.title}>{experiment.name}</div>
+                    {experiment.hypothesis && (
+                      <div className={`${styles.muted} ${styles.clamp}`}>
+                        {experiment.hypothesis}
+                      </div>
+                    )}
+                  </div>
+                  <div className={`${styles.muted} ${styles.variations}`}>
+                    {experiment.variations.map(v => v.name || v.key).join(', ')}
+                  </div>
+                  <div className={styles.muted}>{formatDays(experiment)}</div>
+                  <div className={styles.end}>
+                    <StatusBadge status={experiment.status} />
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </Column>
+        )}
+      </LoadingPanel>
     </Column>
   );
 }

@@ -8,7 +8,7 @@ import { WebsiteTrackingCode } from './WebsiteTrackingCode';
 
 export function WebsiteSettings({ websiteId }: { websiteId: string; openExternal?: boolean }) {
   return (
-    <Column gap="6">
+    <Column gap="2">
       <Panel>
         <WebsiteEditForm websiteId={websiteId} />
       </Panel>

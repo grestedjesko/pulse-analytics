@@ -1,15 +1,34 @@
 ---
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   umami:
-    image: ghcr.io/umami-software/umami:latest
+    build:
+      context: .
+      args:
+        BASE_PATH: ${BASE_PATH:-}
+        # Inlined into the client bundle: changing it needs a rebuild.
+        NEXT_PUBLIC_CURRENCY_SYMBOL: ${NEXT_PUBLIC_CURRENCY_SYMBOL:-}
+        BUILD_MAX_OLD_SPACE_SIZE: ${BUILD_MAX_OLD_SPACE_SIZE:-2048}
     ports:
-      - "3000:3000"
+      - "${APP_PORT:-3000}:3000"
     environment:
-      DATABASE_URL: postgresql://umami:umami@db:5432/umami
-      APP_SECRET: replace-me-with-a-random-string
-      # Required for two-factor authentication, generate with: openssl rand -hex 32
-      TWO_FACTOR_ENCRYPTION_KEY: replace-me-with-a-64-character-hex-string
+      DATABASE_URL: postgresql://umami:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/umami
+      APP_SECRET: ${APP_SECRET:?set APP_SECRET in .env}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?set TWO_FACTOR_ENCRYPTION_KEY in .env}
       STATS_URL: http://stats:8000
+      REPLAY_RETENTION_DAYS: ${REPLAY_RETENTION_DAYS:-14}
+      DISABLE_SESSION_REPLAY: ${DISABLE_SESSION_REPLAY:-}
+      BASE_PATH: ${BASE_PATH:-}
+      CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      IGNORE_IP: ${IGNORE_IP:-}
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+      NODE_OPTIONS: --max-old-space-size=512
     depends_on:
       db:
         condition: service_healthy
@@ -17,33 +36,59 @@ services:
         condition: service_healthy
     init: true
     restart: always
+    mem_limit: 768m
+    logging: *logging
     healthcheck:
-      test: ["CMD-SHELL", "curl http://localhost:3000/api/heartbeat"]
-      interval: 5s
+      test: ["CMD-SHELL", "curl -fsS http://localhost:3000$${BASE_PATH}/api/heartbeat"]
+      interval: 30s
       timeout: 5s
       retries: 5
+      # Migrations run before the server starts listening.
+      start_period: 180s
+      start_interval: 5s
   stats:
     # Experiment statistics engine (GrowthBook gbstats); internal network only.
     build: ./stats
     restart: always
+    mem_limit: 384m
+    logging: *logging
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
       retries: 5
+      start_period: 60s
+      start_interval: 5s
   db:
     image: postgres:15-alpine
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - effective_cache_size=384MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=50
     environment:
       POSTGRES_DB: umami
       POSTGRES_USER: umami
-      POSTGRES_PASSWORD: umami
+      # Applied only when the volume is first initialised.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     volumes:
       - umami-db-data:/var/lib/postgresql/data
     restart: always
+    mem_limit: 512m
+    logging: *logging
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
-      interval: 5s
+      interval: 30s
       timeout: 5s
       retries: 5
+      start_period: 60s
+      start_interval: 2s
 volumes:
   umami-db-data:

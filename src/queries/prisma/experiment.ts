@@ -78,6 +78,48 @@ export async function createExperiment(data: Prisma.ExperimentUncheckedCreateInp
   return prisma.client.experiment.create({ data });
 }
 
+// An experiment together with the flag it splits people on.
+export async function createExperimentWithFlag(
+  flag: Prisma.FeatureFlagUncheckedCreateInput,
+  experiment: Omit<Prisma.ExperimentUncheckedCreateInput, 'flagId'>,
+) {
+  return prisma.transaction(async (tx: any) => {
+    await tx.featureFlag.create({ data: flag });
+
+    return tx.experiment.create({ data: { ...experiment, flagId: flag.id } });
+  });
+}
+
+// Ends an experiment and, given a winner, serves its value to everyone through
+// the flag. One transaction: the flag never points at an unfinished decision.
+// Returns null when the experiment was ended by someone else meanwhile.
+export async function completeExperiment(
+  experiment: { id: string; flagId: string },
+  changes: { status: string; endedAt: Date; winner: string | null },
+  winner?: { value: unknown },
+) {
+  return prisma.transaction(async (tx: any) => {
+    const { count } = await tx.experiment.updateMany({
+      where: { id: experiment.id, status: { in: ['running', 'paused'] } },
+      data: changes,
+    });
+
+    if (!count) return null;
+
+    if (winner) {
+      await tx.featureFlag.update({
+        where: { id: experiment.flagId },
+        data: {
+          enabled: true,
+          rollout: { value: winner.value, percent: 100 } as Prisma.InputJsonValue,
+        },
+      });
+    }
+
+    return tx.experiment.findUnique({ where: { id: experiment.id }, include: { flag: true } });
+  });
+}
+
 export async function updateExperiment(
   experimentId: string,
   data: Prisma.ExperimentUncheckedUpdateInput,

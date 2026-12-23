@@ -3,7 +3,6 @@ import { Button, Column, Dialog, DialogTrigger, Icon, Popover, Row, Text } from 
 import { Bookmark, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { SessionInfo } from '@/app/(main)/websites/[websiteId]/sessions/SessionInfo';
-import { Avatar } from '@/components/common/Avatar';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import {
   useMessages,
@@ -78,7 +77,6 @@ export function ReplayPlayback({
               style={{ flexWrap: isMobile ? 'wrap' : 'nowrap' }}
             >
               <Row alignItems="center" gap="4" minWidth="0" style={{ flex: '1 1 240px' }}>
-                <Avatar seed={replay.sessionId} size={48} />
                 <Column minWidth="0">
                   <Text weight="bold">{t(labels.replay)}</Text>
                   <Text color="muted">

@@ -1,9 +1,9 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ReactNode } from 'react';
-import { render, screen } from '@/test/render';
-import { resetTestNavigation } from '@/test/navigation';
-import { setShareData } from '@/store/app';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { ShareProvider } from '@/app/share/ShareProvider';
+import { setShareData } from '@/store/app';
+import { getTestRouter, resetTestNavigation } from '@/test/navigation';
+import { render, screen } from '@/test/render';
 import { SharePage } from './SharePage';
 
 const mockShare = vi.hoisted(() => ({
@@ -14,6 +14,7 @@ const mockShare = vi.hoisted(() => ({
   token: 'share-token',
   parameters: {
     events: true,
+    utm: true,
   },
 }));
 
@@ -56,28 +57,8 @@ vi.mock('@/app/(main)/pixels/[pixelId]/PixelPage', () => ({
   PixelPage: () => <div>pixel page</div>,
 }));
 
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/attribution/AttributionPage', () => ({
-  AttributionPage: () => <div>attribution page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/breakdown/BreakdownPage', () => ({
-  BreakdownPage: () => <div>breakdown page</div>,
-}));
-
 vi.mock('@/app/(main)/websites/[websiteId]/(reports)/funnels/FunnelsPage', () => ({
   FunnelsPage: () => <div>funnels page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/goals/GoalsPage', () => ({
-  GoalsPage: () => <div>goals page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/journeys/JourneysPage', () => ({
-  JourneysPage: () => <div>journeys page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/performance/PerformancePage', () => ({
-  PerformancePage: () => <div>performance page</div>,
 }));
 
 vi.mock('@/app/(main)/websites/[websiteId]/(reports)/retention/RetentionPage', () => ({
@@ -86,14 +67,6 @@ vi.mock('@/app/(main)/websites/[websiteId]/(reports)/retention/RetentionPage', (
 
 vi.mock('@/app/(main)/websites/[websiteId]/(reports)/revenue/RevenuePage', () => ({
   RevenuePage: () => <div>revenue page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/(reports)/utm/UTMPage', () => ({
-  UTMPage: () => <div>utm page</div>,
-}));
-
-vi.mock('@/app/(main)/websites/[websiteId]/compare/ComparePage', () => ({
-  ComparePage: () => <div>compare page</div>,
 }));
 
 vi.mock('@/app/(main)/websites/[websiteId]/events/EventsPage', () => ({
@@ -125,9 +98,11 @@ vi.mock('@/components/common/PageBody', () => ({
 }));
 
 vi.mock('@/components/input/MobileMenuButton', () => ({
-  MobileMenuButton: ({ children }: { children: ReactNode | ((props: { close: () => void }) => ReactNode) }) => (
-    <div>{typeof children === 'function' ? children({ close: () => {} }) : children}</div>
-  ),
+  MobileMenuButton: ({
+    children,
+  }: {
+    children: ReactNode | ((props: { close: () => void }) => ReactNode);
+  }) => <div>{typeof children === 'function' ? children({ close: () => {} }) : children}</div>,
 }));
 
 vi.mock('./ShareFooter', () => ({
@@ -157,5 +132,16 @@ describe('SharePage', () => {
     expect(screen.getByText('website header')).toBeInTheDocument();
     expect(screen.getByText('events page')).toBeInTheDocument();
     expect(initTheme).toHaveBeenCalled();
+  });
+
+  test('falls back to the overview for a removed section', () => {
+    render(
+      <ShareProvider slug="slug">
+        <SharePage />
+      </ShareProvider>,
+      { route: '/share/slug/utm' },
+    );
+
+    expect(getTestRouter().replace).toHaveBeenCalledWith('/share/slug');
   });
 });

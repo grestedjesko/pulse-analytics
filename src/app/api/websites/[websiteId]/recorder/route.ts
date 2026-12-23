@@ -1,5 +1,6 @@
 import { corsPreflight, getApiCorsHeaders, withCorsHeaders } from '@/lib/cors';
 import { getRecorderConfig } from '@/lib/recorder';
+import { isSessionReplayDisabled } from '@/lib/replay-retention';
 import { parseRequest } from '@/lib/request';
 import { getWebsite } from '@/queries/prisma';
 
@@ -11,6 +12,15 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ websiteId: string }> },
 ) {
+  const headers = {
+    ...getApiCorsHeaders(),
+    'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
+  };
+
+  if (isSessionReplayDisabled()) {
+    return Response.json({ enabled: false }, { headers });
+  }
+
   const { error } = await parseRequest(request, null, { skipAuth: true });
 
   if (error) {
@@ -19,11 +29,6 @@ export async function GET(
 
   const { websiteId } = await params;
   const website = await getWebsite(websiteId);
-
-  const headers = {
-    ...getApiCorsHeaders(),
-    'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
-  };
 
   if (!website || !website.recorderEnabled) {
     return Response.json({ enabled: false }, { headers });

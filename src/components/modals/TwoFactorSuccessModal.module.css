@@ -13,6 +13,6 @@
 }
 
 .code {
-  font-family: monospace;
+  font-variant-numeric: tabular-nums;
   font-size: 0.9rem;
 }

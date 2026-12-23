@@ -81,6 +81,11 @@ export async function GET(
     return json({ snapshot });
   } catch (e) {
     if (e instanceof StatsEngineError) {
+      // Numbers saved earlier are better than none; the UI says they are old.
+      if (latest) {
+        return json({ snapshot: latest, engineError: e.message });
+      }
+
       return Response.json(
         { error: { message: e.message, code: 'stats-engine', status: 502 } },
         { status: 502 },

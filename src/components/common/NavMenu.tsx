@@ -1,78 +1,51 @@
-import { Column, Heading, Row, Text } from '@umami/react-zen';
-import { IconLabel } from '@/components/common/IconLabel';
+import type { ReactNode } from 'react';
 import Link from '@/components/common/Link';
+import styles from './NavMenu.module.css';
 
-interface NavMenuData {
+export interface NavMenuItem {
   id: string;
-  label: string;
-  icon?: any;
+  label: ReactNode;
   path: string;
 }
 
-interface NavMenuItems {
-  label?: string;
-  items: NavMenuData[];
+export interface NavMenuSection {
+  label?: ReactNode;
+  items: NavMenuItem[];
 }
 
 export interface NavMenuProps {
-  items: NavMenuItems[];
-  title?: string;
+  items: NavMenuSection[];
   selectedKey?: string;
-  allowMinimize?: boolean;
+  // A way out of this menu, shown above it.
+  back?: { label: ReactNode; path: string };
   onItemClick?: () => void;
 }
 
-export function NavMenu({
-  items = [],
-  title,
-  selectedKey,
-  allowMinimize,
-  onItemClick,
-  ...props
-}: NavMenuProps) {
-  const renderItems = (items: NavMenuData[]) => {
-    return items?.map(({ id, label, icon, path }) => {
-      const isSelected = selectedKey === id;
-
-      return (
-        <Link key={id} href={path} onClick={onItemClick}>
-          <Row
-            padding
-            borderRadius
-            hover={{ backgroundColor: 'surface-sunken' }}
-            backgroundColor={isSelected ? 'surface-sunken' : undefined}
-          >
-            <IconLabel icon={icon}>
-              <Text weight={isSelected ? 'bold' : 'normal'}>{label}</Text>
-            </IconLabel>
-          </Row>
-        </Link>
-      );
-    });
-  };
-
+// Plain words, no icons: a dozen sections read faster as text.
+export function NavMenu({ items = [], selectedKey, back, onItemClick }: NavMenuProps) {
   return (
-    <Column gap justifyContent="space-between" position="sticky">
-      {title && (
-        <Row padding>
-          <Heading size="lg">{title}</Heading>
-        </Row>
+    <nav className={styles.menu}>
+      {back && (
+        <Link href={back.path} className={`${styles.link} ${styles.back}`} onClick={onItemClick}>
+          {back.label}
+        </Link>
       )}
-      <Column gap="3" {...props}>
-        {items?.map(({ label, items }, index) => {
-          if (label) {
-            return (
-              <Column key={`${label}${index}`} gap="1" minHeight="40px">
-                <Row paddingX="3" marginTop="2">
-                  <Text weight="bold">{label}</Text>
-                </Row>
-                {renderItems(items)}
-              </Column>
-            );
-          }
-          return null;
-        })}
-      </Column>
-    </Column>
+      {items.map((section, index) => (
+        <div key={index} className={styles.section}>
+          {section.label && <div className={styles.label}>{section.label}</div>}
+          {section.items.map(({ id, label, path }) => (
+            <Link
+              key={id}
+              href={path}
+              className={`${styles.link} ${selectedKey === id ? styles.selected : ''}`}
+              aria-current={selectedKey === id ? 'page' : undefined}
+              onClick={onItemClick}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
   );
 }

@@ -146,16 +146,6 @@ if (isRelativeUrl(apiUrl)) {
 
 const redirects = [
   {
-    source: '/teams/:id/dashboard/edit',
-    destination: '/dashboard/edit',
-    permanent: false,
-  },
-  {
-    source: '/teams/:id/dashboard',
-    destination: '/dashboard',
-    permanent: false,
-  },
-  {
     source: '/settings',
     destination: '/settings/preferences',
     permanent: false,
@@ -172,6 +162,84 @@ const redirects = [
   },
   {
     source: '/admin',
+    destination: '/admin/users',
+    permanent: false,
+  },
+  // Umami sections this product does not use. `:path*` also matches the bare path.
+  {
+    source: '/boards/:path*',
+    destination: '/websites',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/boards/:path*',
+    destination: '/teams/:teamId/websites',
+    permanent: false,
+  },
+  {
+    source: '/links/:path*',
+    destination: '/websites',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/links/:path*',
+    destination: '/teams/:teamId/websites',
+    permanent: false,
+  },
+  {
+    source: '/pixels/:path*',
+    destination: '/websites',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/pixels/:path*',
+    destination: '/teams/:teamId/websites',
+    permanent: false,
+  },
+  {
+    source: '/dashboard/:path*',
+    destination: '/websites',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/dashboard/:path*',
+    destination: '/teams/:teamId/websites',
+    permanent: false,
+  },
+  {
+    source: '/settings/teams/:path*',
+    destination: '/settings/preferences',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/settings/teams/:path*',
+    destination: '/teams/:teamId/settings/preferences',
+    permanent: false,
+  },
+  {
+    source:
+      '/websites/:websiteId/:section(compare|breakdown|performance|journeys|heatmaps|segments|cohorts|utm|attribution)/:path*',
+    destination: '/websites/:websiteId',
+    permanent: false,
+  },
+  {
+    source:
+      '/teams/:teamId/websites/:websiteId/:section(compare|breakdown|performance|journeys|heatmaps|segments|cohorts|utm|attribution)/:path*',
+    destination: '/teams/:teamId/websites/:websiteId',
+    permanent: false,
+  },
+  {
+    source: '/websites/:websiteId/:section(traffic|active-users)/:path*',
+    destination: '/websites/:websiteId/users',
+    permanent: false,
+  },
+  {
+    source: '/teams/:teamId/websites/:websiteId/:section(traffic|active-users)/:path*',
+    destination: '/teams/:teamId/websites/:websiteId/users',
+    permanent: false,
+  },
+  {
+    source: '/admin/teams/:path*',
     destination: '/admin/users',
     permanent: false,
   },
@@ -224,9 +292,6 @@ export default withNextIntl({
   },
   basePath,
   output: isVercel ? undefined : 'standalone',
-  typescript: {
-    ignoreBuildErrors: true,
-  },
   experimental: {
     useTypeScriptCli: true,
   },

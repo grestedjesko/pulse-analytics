@@ -1,4 +1,6 @@
-import { Column, Grid, Row } from '@umami/react-zen';
+import { Column, Row } from '@umami/react-zen';
+import type { ReactNode } from 'react';
+import { PageTitle } from '@/components/common/PageTitle';
 import { useShare } from '@/components/hooks';
 import { ExportButton } from '@/components/input/ExportButton';
 import { FilterBar } from '@/components/input/FilterBar';
@@ -9,16 +11,20 @@ import { allowShareFilter } from '@/lib/share';
 
 export function WebsiteControls({
   websiteId,
+  title,
+  actions,
   allowFilter = true,
-  allowBounceFilter = false,
   allowDateFilter = true,
   allowMonthFilter,
   allowDownload = false,
   allowCompare = false,
 }: {
   websiteId?: string;
+  // The page's heading; the controls sit next to it. Shared pages have the
+  // project name there instead.
+  title?: string;
+  actions?: ReactNode;
   allowFilter?: boolean;
-  allowBounceFilter?: boolean;
   allowDateFilter?: boolean;
   allowMonthFilter?: boolean;
   allowDownload?: boolean;
@@ -27,22 +33,25 @@ export function WebsiteControls({
   const share = useShare();
   const showFilter = allowFilter && allowShareFilter(share?.parameters);
 
+  const controls = (
+    <>
+      {showFilter && <WebsiteFilterButton websiteId={websiteId} />}
+      {allowDateFilter && <WebsiteDateFilter websiteId={websiteId} allowCompare={allowCompare} />}
+      {allowDownload && <ExportButton websiteId={websiteId} />}
+      {allowMonthFilter && <MonthFilter />}
+      {actions}
+    </>
+  );
+
   return (
     <Column gap>
-      <Grid columns={{ base: '1fr', md: 'auto 1fr' }} gap>
-        <Row alignItems="center" justifyContent="flex-start" gap="4">
-          {showFilter && (
-            <WebsiteFilterButton websiteId={websiteId} allowBounceFilter={allowBounceFilter} />
-          )}
+      {title && !share ? (
+        <PageTitle title={title}>{controls}</PageTitle>
+      ) : (
+        <Row alignItems="center" justifyContent="flex-end" gap="2" wrap="wrap">
+          {controls}
         </Row>
-        <Row alignItems="center" justifyContent={{ base: 'flex-start', md: 'flex-end' }}>
-          {allowDateFilter && (
-            <WebsiteDateFilter websiteId={websiteId} allowCompare={allowCompare} />
-          )}
-          {allowDownload && <ExportButton websiteId={websiteId} />}
-          {allowMonthFilter && <MonthFilter />}
-        </Row>
-      </Grid>
+      )}
       {showFilter && <FilterBar websiteId={websiteId} />}
     </Column>
   );

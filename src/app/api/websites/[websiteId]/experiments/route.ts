@@ -6,12 +6,15 @@ import { badRequest, json, unauthorized } from '@/lib/response';
 import { canUpdateWebsite, canViewWebsite } from '@/permissions';
 import {
   createExperiment,
+  createExperimentWithFlag,
   getWebsiteExperimentByKey,
   getWebsiteExperiments,
   getWebsiteFlag,
+  getWebsiteFlagByKey,
 } from '@/queries/prisma/experiment';
 
-const createSchema = experimentInputSchema.extend({ flagId: z.uuid() });
+// Without a flag the experiment gets its own, with the same key.
+const createSchema = experimentInputSchema.extend({ flagId: z.uuid().optional() });
 
 export async function GET(
   request: Request,
@@ -48,7 +51,7 @@ export async function POST(
     return unauthorized();
   }
 
-  if (!(await getWebsiteFlag(websiteId, body.flagId))) {
+  if (body.flagId && !(await getWebsiteFlag(websiteId, body.flagId))) {
     return badRequest({ message: 'Flag not found for this website.' });
   }
 
@@ -56,13 +59,37 @@ export async function POST(
     return badRequest({ message: `Experiment "${body.key}" already exists.` });
   }
 
-  const experiment = await createExperiment({
+  const { flagId, ...input } = body;
+  const experiment = {
     id: uuid(),
     websiteId,
     createdBy: auth.user.id,
     status: 'draft',
-    ...body,
-  });
+    ...input,
+  };
 
-  return json(experiment);
+  if (flagId) {
+    return json(await createExperiment({ ...experiment, flagId }));
+  }
+
+  if (await getWebsiteFlagByKey(websiteId, body.key)) {
+    return badRequest({
+      message: `Flag "${body.key}" already exists; choose it for the experiment instead.`,
+    });
+  }
+
+  return json(
+    await createExperimentWithFlag(
+      {
+        id: uuid(),
+        websiteId,
+        createdBy: auth.user.id,
+        key: body.key,
+        description: body.name,
+        enabled: true,
+        defaultValue: body.variations[0].value,
+      },
+      experiment,
+    ),
+  );
 }

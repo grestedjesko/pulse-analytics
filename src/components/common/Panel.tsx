@@ -2,7 +2,6 @@ import {
   Button,
   Column,
   type ColumnProps,
-  Heading,
   Icon,
   Row,
   Text,
@@ -12,6 +11,7 @@ import {
 import { type ReactNode, useState } from 'react';
 import { useMessages } from '@/components/hooks';
 import { Maximize, X } from '@/components/icons';
+import styles from './Panel.module.css';
 
 export interface PanelProps extends ColumnProps {
   title?: string;
@@ -36,6 +36,7 @@ export function Panel({
   allowFullscreen,
   toolbar,
   style,
+  className,
   children,
   height,
   width,
@@ -52,20 +53,16 @@ export function Panel({
     <Column
       paddingY="6"
       paddingX={{ base: '4', md: '6' }}
-      backgroundColor="surface"
       position="relative"
       gap
       {...props}
-      // No outline: the block stands out by its fill (plus a faint shadow in the
-      // light theme, see global.css), with a softer corner.
+      className={[styles.panel, className].filter(Boolean).join(' ')}
       style={{
-        borderRadius: 16,
-        boxShadow: 'var(--panel-shadow)',
         ...style,
         ...(isFullscreen ? fullscreenStyles : { height, width }),
       }}
     >
-      {title && <Heading>{title}</Heading>}
+      {title && <h2 className={styles.title}>{title}</h2>}
       {description && <Text color="muted">{description}</Text>}
       {(allowFullscreen || toolbar) && (
         <Row justifyContent="flex-end" alignItems="center" gap>

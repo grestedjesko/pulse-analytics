@@ -75,7 +75,7 @@ function BarChartComponent({
             display: false,
           },
           border: {
-            color: colors.chart.line,
+            display: false,
           },
           ticks: {
             color: colors.chart.text,
@@ -93,10 +93,11 @@ function BarChartComponent({
             color: colors.chart.line,
           },
           border: {
-            color: colors.chart.line,
+            display: false,
           },
           ticks: {
             color: colors.chart.text,
+            maxTicksLimit: 5,
             callback: renderYLabel || renderNumberLabels,
           },
         },
@@ -125,7 +126,7 @@ function BarChartComponent({
               dateFormats[unit],
               locale,
             ),
-            color: labelColors?.[0]?.borderColor || labelColors?.[0]?.backgroundColor,
+            color: labelColors?.[0]?.backgroundColor,
             value: currency
               ? formatLongCurrency(dataPoints[0].raw.y, currency)
               : `${formatLongNumber(dataPoints[0].raw.y)} ${dataPoints[0].dataset.label}`,

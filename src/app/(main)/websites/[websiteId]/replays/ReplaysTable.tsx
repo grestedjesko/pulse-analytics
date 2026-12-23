@@ -1,9 +1,9 @@
-import { Button, DataColumn, DataTable, type DataTableProps, Icon } from '@umami/react-zen';
-import { Play } from 'lucide-react';
-import { Avatar } from '@/components/common/Avatar';
+import { Button, DataColumn, DataTable, type DataTableProps } from '@umami/react-zen';
 import { DateDistance } from '@/components/common/DateDistance';
 import Link from '@/components/common/Link';
+import { SessionId } from '@/components/common/SessionId';
 import { TypeIcon } from '@/components/common/TypeIcon';
+import { useExperimentText } from '@/components/experiments/hooks';
 import { useFormat, useMessages, useNavigation } from '@/components/hooks';
 
 function formatDuration(ms: number) {
@@ -16,23 +16,22 @@ function formatDuration(ms: number) {
 export function ReplaysTable({ ...props }: DataTableProps) {
   const { t, labels } = useMessages();
   const { formatValue } = useFormat();
+  const text = useExperimentText();
   const { router, updateParams } = useNavigation();
 
   return (
     <DataTable {...props}>
-      <DataColumn id="play" label="" width="80px">
+      <DataColumn id="play" label="" width="120px">
         {(row: any) => (
           <Button variant="quiet" onClick={() => router.push(updateParams({ replay: row.id }))}>
-            <Icon>
-              <Play />
-            </Icon>
+            {text.watch}
           </Button>
         )}
       </DataColumn>
       <DataColumn id="id" label={t(labels.session)} width="100px">
         {(row: any) => (
           <Link href={updateParams({ session: row.sessionId })}>
-            <Avatar seed={row.sessionId} size={32} />
+            <SessionId id={row.sessionId} />
           </Link>
         )}
       </DataColumn>
@@ -40,28 +39,6 @@ export function ReplaysTable({ ...props }: DataTableProps) {
         {(row: any) => formatDuration(row.duration || 0)}
       </DataColumn>
       <DataColumn id="eventCount" label={t(labels.actions)} width="80px" />
-      <DataColumn id="location" label={t(labels.location)}>
-        {(row: any) => (
-          <TypeIcon type="country" value={row.country}>
-            {row.city ? `${row.city}, ` : ''}
-            {formatValue(row.country, 'country')}
-          </TypeIcon>
-        )}
-      </DataColumn>
-      <DataColumn id="browser" label={t(labels.browser)} width="140px">
-        {(row: any) => (
-          <TypeIcon type="browser" value={row.browser}>
-            {formatValue(row.browser, 'browser')}
-          </TypeIcon>
-        )}
-      </DataColumn>
-      <DataColumn id="os" label={t(labels.os)} width="140px">
-        {(row: any) => (
-          <TypeIcon type="os" value={row.os}>
-            {formatValue(row.os, 'os')}
-          </TypeIcon>
-        )}
-      </DataColumn>
       <DataColumn id="device" label={t(labels.device)} width="140px">
         {(row: any) => (
           <TypeIcon type="device" value={row.device}>

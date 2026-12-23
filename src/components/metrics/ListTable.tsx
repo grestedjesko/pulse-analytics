@@ -7,7 +7,7 @@ import { Empty } from '@/components/common/Empty';
 import { useMessages, useMobile } from '@/components/hooks';
 import { formatLongNumber } from '@/lib/format';
 
-const ITEM_SIZE = 30;
+const ITEM_SIZE = 36;
 
 interface ListData {
   label: string;
@@ -68,14 +68,9 @@ export function ListTable({
 
   return (
     <Column gap>
-      <Grid
-        alignItems="center"
-        justifyContent="space-between"
-        paddingLeft="2"
-        columns={'1fr 100px'}
-      >
-        <Text weight="bold">{title}</Text>
-        <Text weight="bold" align="center">
+      <Grid alignItems="center" justifyContent="space-between" paddingX="2" columns={'1fr 100px'}>
+        <Text color="muted">{title}</Text>
+        <Text color="muted" align="right">
           {metric}
         </Text>
       </Grid>
@@ -127,7 +122,7 @@ const AnimatedRow = ({
   return (
     <Grid
       columns={showPercentage ? '1fr 50px 50px' : '1fr 100px'}
-      paddingLeft="2"
+      paddingX="2"
       alignItems="center"
       borderRadius
       gap
@@ -138,26 +133,14 @@ const AnimatedRow = ({
           {label}
         </Text>
       </Row>
-      <Row
-        alignItems="center"
-        height="30px"
-        justifyContent={showPercentage ? 'flex-end' : 'center'}
-      >
+      <Row alignItems="center" height="36px" justifyContent="flex-end">
         {change}
-        <Text weight="bold">
+        <Text>
           <AnimatedDiv title={String(value)}>{yText}</AnimatedDiv>
         </Text>
       </Row>
       {showPercentage && (
-        <Row
-          alignItems="center"
-          justifyContent="flex-start"
-          position="relative"
-          border="left"
-          borderColor="strong"
-          color="muted"
-          paddingLeft="3"
-        >
+        <Row alignItems="center" justifyContent="flex-end" position="relative" color="muted">
           <AnimatedDiv>{widthText}</AnimatedDiv>
         </Row>
       )}

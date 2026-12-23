@@ -1,11 +1,12 @@
 'use client';
 import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { useElementWidth } from '@/components/hooks/useElementWidth';
 import { useLocale } from '@/components/hooks/useLocale';
+import plot from './Plot.module.css';
 import styles from './StackedBars.module.css';
 
-// Daily stacked bars in the Telegram stats style: hover a day for its values,
-// drag the navigator under the plot to pick the visible days, and toggle
-// series with the chips. Color follows the series' position in `series`, so
+// Daily stacked bars: hover a day for its values, drag the strip under the plot
+// to pick the visible days, and click the legend to hide a series. Color follows the series' position in `series`, so
 // hiding one never repaints the others; `other: true` is the neutral gray.
 
 export interface BarSeries {
@@ -16,19 +17,22 @@ export interface BarSeries {
 }
 
 const PAD_TOP = 18;
-const PLOT_HEIGHT = 200;
-const AXIS_HEIGHT = 22;
-const NAV_HEIGHT = 40;
-const HANDLE = 8;
-// Short ranges keep slim bars instead of a few wide blocks.
-const MAX_BAR = 40;
+const PLOT_HEIGHT = 208;
+const AXIS_HEIGHT = 26;
+const NAV_HEIGHT = 36;
+const HANDLE = 4;
+// Slim bars with air between them, however short the range is.
+const BAR_SHARE = 0.58;
+const MAX_BAR = 16;
+// Surface showing between the parts of one bar.
+const PART_GAP = 2;
 const MIN_DAYS = 7;
 // Ranges up to this many days show whole, longer ones get the navigator.
-const NAVIGATOR_FROM = 32;
+const NAVIGATOR_FROM = 45;
 const DEFAULT_WINDOW = 30;
 
 const seriesColor = (series: BarSeries, index: number) =>
-  series.other ? 'var(--neutral)' : `var(--series-${(index % 5) + 1})`;
+  series.other ? 'var(--series-rest)' : `var(--series-${(index % 5) + 1})`;
 
 const asDate = (day: string) => new Date(`${day}T00:00:00`);
 
@@ -45,17 +49,10 @@ function niceMax(value: number) {
   );
 }
 
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
+// Rounded on top, square where it stands on the axis or on another part.
+function barPath(x: number, y: number, width: number, height: number, round: boolean) {
+  const r = round ? Math.min(width / 2, height, 5) : 0;
+  return `M${x},${y + height}V${y + r}Q${x},${y} ${x + r},${y}H${x + width - r}Q${x + width},${y} ${x + width},${y + r}V${y + height}Z`;
 }
 
 function Bars({
@@ -63,41 +60,42 @@ function Bars({
   series,
   colors,
   width,
-  height,
   max,
-  gap,
   dimmed,
 }: {
   days: number[];
   series: BarSeries[];
   colors: string[];
   width: number;
-  height: number;
   max: number;
-  gap: number;
-  dimmed?: number | null;
+  dimmed: number | null;
 }) {
   const slot = width / days.length;
-  const bar = Math.min(Math.max(slot - gap, 0.5), MAX_BAR);
+  const bar = Math.min(Math.max(slot * BAR_SHARE, 0.5), MAX_BAR);
   return (
     <g>
       {days.map((day, column) => {
-        let top = height;
+        const parts = series
+          .map((item, row) => ({ key: item.key, value: item.values[day] ?? 0, color: colors[row] }))
+          .filter(part => part.value > 0);
+        let top = PLOT_HEIGHT;
         return (
-          <g key={day} opacity={dimmed != null && dimmed !== column ? 0.45 : 1}>
-            {series.map((item, row) => {
-              const value = item.values[day] ?? 0;
-              if (value <= 0) return null;
-              const size = (value / max) * height;
+          <g key={day} opacity={dimmed != null && dimmed !== column ? 0.35 : 1}>
+            {parts.map((part, index) => {
+              const size = (part.value / max) * PLOT_HEIGHT;
               top -= size;
+              const gap = index > 0 && size > PART_GAP + 1 ? PART_GAP : 0;
               return (
-                <rect
-                  key={item.key}
-                  x={column * slot + (slot - bar) / 2}
-                  y={top}
-                  width={bar}
-                  height={size}
-                  fill={colors[row]}
+                <path
+                  key={part.key}
+                  d={barPath(
+                    column * slot + (slot - bar) / 2,
+                    top,
+                    bar,
+                    size - gap,
+                    index === parts.length - 1,
+                  )}
+                  fill={part.color}
                 />
               );
             })}
@@ -123,7 +121,7 @@ export function StackedBars({
   totalLabel?: string;
 }) {
   const { locale } = useLocale();
-  const [plotRef, width] = useWidth();
+  const [plotRef, width] = useElementWidth();
   const total = days.length;
   const hasNavigator = total >= NAVIGATOR_FROM;
   const [range, setRange] = useState<[number, number]>([0, total]);
@@ -169,10 +167,9 @@ export function StackedBars({
   // Y-axis labels get their own gutter on the left, right-aligned, so they
   // never sit on top of the bars; the plot and the navigator start after it.
   const yTicks = [0, max / 2, max];
-  const gutter = Math.ceil(Math.max(...yTicks.map(value => format(value).length)) * 6.5) + 10;
+  const gutter = Math.ceil(Math.max(...yTicks.map(value => format(value).length)) * 7) + 12;
   const plotWidth = Math.max(width - gutter, 0);
   const slot = shown.length ? plotWidth / shown.length : 0;
-  const gap = slot > 6 ? 2 : slot > 3 ? 1 : 0;
   const ticks = Math.max(2, Math.min(7, Math.floor(plotWidth / 90)));
   const tickColumns = shown.length
     ? Array.from(
@@ -198,8 +195,8 @@ export function StackedBars({
     const right = end * navSlot;
     let mode: 'left' | 'right' | 'move' = 'move';
     let from: [number, number] = [start, end];
-    if (Math.abs(x - left) <= HANDLE + 4) mode = 'left';
-    else if (Math.abs(x - right) <= HANDLE + 4) mode = 'right';
+    if (Math.abs(x - left) <= HANDLE + 8) mode = 'left';
+    else if (Math.abs(x - right) <= HANDLE + 8) mode = 'right';
     else if (x < left || x > right) {
       // Click outside the window: center it there, then keep dragging.
       const size = end - start;
@@ -241,27 +238,50 @@ export function StackedBars({
   const tooltipOnLeft = hover != null && hover >= shown.length / 2;
 
   return (
-    <div className={styles.chart}>
-      <div className={styles.head}>
-        <span className={styles.title}>{title}</span>
-        <span className={styles.range}>{rangeLabel}</span>
+    <div className={plot.chart}>
+      <div className={plot.head}>
+        <div>
+          <h2 className={plot.title}>{title}</h2>
+          <div className={plot.range}>{rangeLabel}</div>
+        </div>
+        {series.length > 1 && (
+          <div className={plot.legend}>
+            {series.map((item, index) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`${styles.toggle} ${hidden.has(item.key) ? styles.off : ''}`}
+                aria-pressed={!hidden.has(item.key)}
+                onClick={() => toggle(item.key)}
+              >
+                <span className={plot.swatch} style={{ background: colors[index] }} />
+                {item.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div
         ref={plotRef}
-        className={styles.plot}
+        className={plot.plot}
         onPointerMove={onPlotMove}
         onPointerLeave={() => setHover(null)}
       >
         {width > 0 && (
-          <svg className={styles.svg} width={width} height={PAD_TOP + PLOT_HEIGHT + AXIS_HEIGHT}>
+          <svg
+            className={plot.svg}
+            width={width}
+            height={PAD_TOP + PLOT_HEIGHT + AXIS_HEIGHT}
+            role="img"
+            aria-label={title}
+          >
             {yTicks.map(value => (
               <text
                 key={value}
-                className={styles.axis}
-                x={gutter - 10}
+                className={plot.axis}
+                x={0}
                 y={PAD_TOP + PLOT_HEIGHT - (value / max) * PLOT_HEIGHT}
-                textAnchor="end"
                 dominantBaseline="middle"
               >
                 {format(value)}
@@ -279,17 +299,15 @@ export function StackedBars({
                 series={visible}
                 colors={visibleColors}
                 width={plotWidth}
-                height={PLOT_HEIGHT}
                 max={max}
-                gap={gap}
                 dimmed={hover}
               />
               {tickColumns.map((column, index) => (
                 <text
                   key={column}
-                  className={styles.axis}
+                  className={plot.axis}
                   x={(column + 0.5) * slot}
-                  y={PLOT_HEIGHT + 16}
+                  y={PLOT_HEIGHT + 22}
                   textAnchor={
                     index === 0 ? 'start' : index === tickColumns.length - 1 ? 'end' : 'middle'
                   }
@@ -302,26 +320,26 @@ export function StackedBars({
         )}
         {hoverDay != null && (
           <div
-            className={styles.tooltip}
+            className={plot.tooltip}
             style={
               tooltipOnLeft
                 ? { right: plotWidth - hover * slot + 8 }
                 : { left: gutter + (hover + 1) * slot + 8 }
             }
           >
-            <span className={styles.tooltipDay}>{fullDay.format(asDate(days[hoverDay]))}</span>
+            <span className={plot.tooltipDay}>{fullDay.format(asDate(days[hoverDay]))}</span>
             {visible.map((item, index) => (
-              <span key={item.key} className={styles.tooltipRow}>
+              <span key={item.key} className={plot.tooltipRow}>
                 {visible.length > 1 && (
-                  <span className={styles.swatch} style={{ background: visibleColors[index] }} />
+                  <span className={plot.swatch} style={{ background: visibleColors[index] }} />
                 )}
                 <span>{item.name}</span>
                 <b>{format(item.values[hoverDay] ?? 0)}</b>
               </span>
             ))}
             {totalLabel && visible.length > 1 && (
-              <span className={styles.tooltipRow}>
-                <span className={styles.swatch} />
+              <span className={plot.tooltipRow}>
+                <span className={plot.swatch} />
                 <span>{totalLabel}</span>
                 <b>{format(stackOf(hoverDay))}</b>
               </span>
@@ -339,62 +357,40 @@ export function StackedBars({
           onPointerUp={onNavUp}
           onPointerCancel={onNavUp}
         >
-          <svg width={plotWidth} height={NAV_HEIGHT}>
-            <Bars
-              days={all}
-              series={visible}
-              colors={visibleColors}
-              width={plotWidth}
-              height={NAV_HEIGHT}
-              max={navMax}
-              gap={0}
-            />
-            <rect x={0} y={0} width={start * navSlot} height={NAV_HEIGHT} fill="var(--veil)" />
+          <svg width={plotWidth} height={NAV_HEIGHT} aria-hidden>
             <rect
-              x={end * navSlot}
-              y={0}
-              width={Math.max(plotWidth - end * navSlot, 0)}
+              x={start * navSlot}
+              width={Math.max((end - start) * navSlot, 0)}
               height={NAV_HEIGHT}
-              fill="var(--veil)"
+              rx={10}
+              fill="var(--on-block-hover)"
             />
-            <rect
-              x={start * navSlot + HANDLE / 2}
-              y={1}
-              width={Math.max((end - start) * navSlot - HANDLE, 0)}
-              height={NAV_HEIGHT - 2}
-              fill="none"
-              stroke="var(--frame)"
-              strokeWidth={2}
-            />
-            {[start * navSlot, end * navSlot - HANDLE].map((x, index) => (
+            {all.map(day => {
+              const size = (stackOf(day) / navMax) * (NAV_HEIGHT - 12);
+              return (
+                <rect
+                  key={day}
+                  x={(day + 0.5) * navSlot - Math.min(navSlot * 0.3, 3)}
+                  y={NAV_HEIGHT - 6 - size}
+                  width={Math.min(navSlot * 0.6, 6)}
+                  height={size}
+                  fill={day >= start && day < end ? 'var(--zen-fg-muted)' : 'var(--series-rest)'}
+                  opacity={day >= start && day < end ? 1 : 0.6}
+                />
+              );
+            })}
+            {[start * navSlot + 2, end * navSlot - HANDLE - 2].map((x, index) => (
               <rect
                 key={index}
                 x={x}
-                y={0}
+                y={NAV_HEIGHT / 2 - 8}
                 width={HANDLE}
-                height={NAV_HEIGHT}
-                rx={4}
-                fill="var(--frame)"
+                height={16}
+                rx={2}
+                fill="var(--zen-fg)"
               />
             ))}
           </svg>
-        </div>
-      )}
-
-      {series.length > 1 && (
-        <div className={styles.chips}>
-          {series.map((item, index) => (
-            <button
-              key={item.key}
-              type="button"
-              className={`${styles.chip} ${hidden.has(item.key) ? styles.chipOff : ''}`}
-              aria-pressed={!hidden.has(item.key)}
-              onClick={() => toggle(item.key)}
-            >
-              <span className={styles.swatch} style={{ background: colors[index] }} />
-              {item.name}
-            </button>
-          ))}
         </div>
       )}
     </div>

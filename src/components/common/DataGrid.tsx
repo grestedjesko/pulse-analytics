@@ -1,15 +1,5 @@
 import type { UseQueryResult } from '@tanstack/react-query';
-import {
-  Button,
-  Column,
-  Icon,
-  Row,
-  SearchField,
-  Text,
-  Tooltip,
-  TooltipTrigger,
-} from '@umami/react-zen';
-import { LayoutGrid, Table2 } from 'lucide-react';
+import { Button, Column, Row, SearchField, Text } from '@umami/react-zen';
 import {
   cloneElement,
   isValidElement,
@@ -105,16 +95,11 @@ export function DataGrid({
   const child = data ? (typeof children === 'function' ? children(data) : children) : null;
 
   const viewToggleButton = (
-    <TooltipTrigger delay={0}>
-      <Button variant="zero" onPress={handleToggleDisplayMode}>
-        <Icon>{displayMode === 'cards' ? <Table2 /> : <LayoutGrid />}</Icon>
-      </Button>
-      <Tooltip>
-        <Text>
-          {displayMode === 'cards' ? t(labels.switchToTableView) : t(labels.switchToCardView)}
-        </Text>
-      </Tooltip>
-    </TooltipTrigger>
+    <Button variant="quiet" onPress={handleToggleDisplayMode}>
+      <Text color="muted">
+        {displayMode === 'cards' ? t(labels.switchToTableView) : t(labels.switchToCardView)}
+      </Text>
+    </Button>
   );
 
   return (
@@ -133,7 +118,9 @@ export function DataGrid({
         <Row
           alignItems="center"
           gap
-          style={isMobile ? { width: '100%', justifyContent: 'flex-start' } : { marginLeft: 'auto' }}
+          style={
+            isMobile ? { width: '100%', justifyContent: 'flex-start' } : { marginLeft: 'auto' }
+          }
         >
           {renderActions?.()}
           {!isMobile && viewToggleButton}

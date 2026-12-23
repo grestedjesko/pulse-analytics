@@ -1,0 +1,20 @@
+/* A block is told apart from the white page by its tint alone. Controls inside
+   it switch to the lighter fill, so they stay visible. */
+.panel {
+  --field: var(--on-block);
+  --segment: var(--block);
+  --zen-interactive-bg: var(--on-block);
+  --zen-interactive-bg-hover: var(--on-block-hover);
+  --zen-surface-sunken: var(--on-block-hover);
+  background-color: var(--block);
+  border-radius: 20px;
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}

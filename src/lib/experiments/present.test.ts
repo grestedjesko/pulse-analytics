@@ -3,7 +3,9 @@ import binomialResponse from './__fixtures__/stats-response.binomial.json';
 import {
   buildMetricViews,
   dimensionValues,
+  formatChance,
   hasSampleRatioMismatch,
+  rolledOutBy,
   SRM_THRESHOLD,
 } from './present';
 import { parseStatsResponse } from './stats';
@@ -179,5 +181,31 @@ describe('hasSampleRatioMismatch', () => {
     expect(hasSampleRatioMismatch(0.0005)).toBe(true);
     expect(hasSampleRatioMismatch(0.115)).toBe(false);
     expect(hasSampleRatioMismatch(null)).toBe(false);
+  });
+});
+
+describe('formatChance', () => {
+  test('never claims certainty', () => {
+    expect([null, 0.0001, 0.5, 0.9999].map(formatChance)).toEqual([
+      '—',
+      '< 0.1%',
+      '50.0%',
+      '> 99.9%',
+    ]);
+  });
+});
+
+describe('rolledOutBy', () => {
+  const finished = { name: 'Packs', status: 'completed', winner: 'new-packages', variations };
+  const flag = { rollout: { value: 'new', percent: 100 }, experiments: [finished] };
+
+  test('finds the experiment whose winner is served to everyone', () => {
+    expect(rolledOutBy(flag)).toBe(finished);
+  });
+
+  test('ignores rollouts set by hand and experiments without a winner', () => {
+    expect(rolledOutBy({ ...flag, rollout: { value: 'new', percent: 10 } })).toBeUndefined();
+    expect(rolledOutBy({ ...flag, rollout: { value: 'old', percent: 100 } })).toBeUndefined();
+    expect(rolledOutBy({ ...flag, experiments: [{ ...finished, winner: null }] })).toBeUndefined();
   });
 });

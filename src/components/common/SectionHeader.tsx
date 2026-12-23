@@ -1,10 +1,10 @@
-import { Heading, Icon, Row, type RowProps, Text } from '@umami/react-zen';
+import { Heading, Row, type RowProps, Text } from '@umami/react-zen';
 import type { ReactNode } from 'react';
 
 export function SectionHeader({
   title,
   description,
-  icon,
+  icon: _icon,
   children,
   ...props
 }: {
@@ -18,7 +18,6 @@ export function SectionHeader({
   return (
     <Row {...props} justifyContent="space-between" alignItems="center" height="60px">
       <Row gap="3" alignItems="center">
-        {icon && <Icon size="md">{icon}</Icon>}
         {title && <Heading size="lg">{title}</Heading>}
         {description && <Text color="muted">{description}</Text>}
       </Row>

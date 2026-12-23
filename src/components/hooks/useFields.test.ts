@@ -27,20 +27,12 @@ describe('useFields', () => {
     expect(names).toEqual([
       'path',
       'query',
-      'title',
-      'referrer',
-      'country',
-      'region',
-      'city',
-      'browser',
-      'os',
       'device',
       'utmSource',
       'utmMedium',
       'utmCampaign',
       'utmContent',
       'utmTerm',
-      'hostname',
       'distinctId',
       'tag',
       'event',
@@ -52,9 +44,7 @@ describe('useFields', () => {
     const byName = Object.fromEntries(fields.map(f => [f.name, f.group]));
 
     expect(byName.path).toBe('url');
-    expect(byName.referrer).toBe('sources');
-    expect(byName.city).toBe('location');
-    expect(byName.browser).toBe('environment');
+    expect(byName.device).toBe('environment');
     expect(byName.utmSource).toBe('utm');
     expect(byName.tag).toBe('other');
   });
@@ -71,13 +61,6 @@ describe('useFields', () => {
   test('returns group labels in display order', () => {
     const { groupLabels } = setup();
 
-    expect(groupLabels.map(g => g.key)).toEqual([
-      'url',
-      'sources',
-      'location',
-      'environment',
-      'utm',
-      'other',
-    ]);
+    expect(groupLabels.map(g => g.key)).toEqual(['url', 'environment', 'utm', 'other']);
   });
 });

@@ -13,6 +13,7 @@ import {
 } from '@umami/react-zen';
 import { useEffect, useState } from 'react';
 import { EmptyPlaceholder } from '@/components/common/EmptyPlaceholder';
+import panel from '@/components/common/Panel.module.css';
 import { useMessages, useSubscription, useUpdateQuery, useWebsite } from '@/components/hooks';
 import { Video } from '@/components/icons';
 import { getRecorderConfig, type RecorderConfig } from '@/lib/recorder';
@@ -57,7 +58,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
     : `${window?.location?.origin || ''}${process.env.basePath || ''}/${RECORDER_NAME}`;
 
   const recorderCode = `<script defer src="${recorderUrl}" data-website-id="${websiteId}"></script>`;
-  const sectionLabel = `${t(labels.replays)} & ${t(labels.heatmaps)}`;
+  const sectionLabel = `${t(labels.replays)}, ${t(labels.heatmaps).toLowerCase()}`;
 
   const saveRecorderConfig = async (nextConfig: RecorderConfig, rollback?: () => void) => {
     try {
@@ -119,7 +120,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
   if (cloudMode && !hasFeature('replays')) {
     return (
       <Column gap="4">
-        <Label>{sectionLabel}</Label>
+        <h2 className={panel.title}>{sectionLabel}</h2>
         <EmptyPlaceholder
           icon={<Video />}
           title={t(messages.upgradeRequired, { plan: 'Business' })}
@@ -138,7 +139,7 @@ export function WebsiteReplaySettings({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap="4">
-      <Label>{sectionLabel}</Label>
+      <h2 className={panel.title}>{sectionLabel}</h2>
       <Switch isSelected={replayEnabled} onChange={handleReplayToggle} isDisabled={isPending}>
         {t(labels.replays)}
       </Switch>

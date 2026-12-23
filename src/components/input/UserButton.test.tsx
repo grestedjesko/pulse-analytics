@@ -38,7 +38,7 @@ test('renders the expanded sidebar control at full width and opens its menu', as
 });
 
 test('keeps the collapsed sidebar control accessible and interactive', async () => {
-  const { user } = render(<UserButton showText={false} />);
+  const { user } = render(<UserButton />);
   const button = screen.getByRole('button', { name: 'admin' });
 
   button.focus();

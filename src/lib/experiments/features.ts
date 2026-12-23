@@ -18,7 +18,6 @@ export interface ExperimentDefinition {
   phase: number;
   // Share of people enrolled, 0..1.
   coverage: number;
-  winner: string | null;
   variations: VariationDefinition[];
 }
 
@@ -31,33 +30,34 @@ export interface FlagDefinition {
 }
 
 function experimentRule(experiment: ExperimentDefinition) {
-  const { key, name, variations, coverage, phase, status, winner } = experiment;
+  const { key, name, variations, coverage, phase, status } = experiment;
 
-  if (status === 'running') {
-    const total = variations.reduce((sum, v) => sum + v.weight, 0);
+  if (status !== 'running') return null;
 
-    return {
-      id: `experiment:${key}`,
-      key,
-      name,
-      variations: variations.map(v => v.value),
-      weights: variations.map(v => v.weight / total),
-      meta: variations.map(v => ({ key: v.key, name: v.name })),
-      coverage,
-      hashAttribute: 'id',
-      hashVersion: 2,
-      seed: key,
-      phase: String(phase),
-    };
-  }
+  const total = variations.reduce((sum, v) => sum + v.weight, 0);
 
-  const winning = status === 'completed' && variations.find(v => v.key === winner);
-
-  return winning ? { id: `winner:${key}`, force: winning.value } : null;
+  return {
+    id: `experiment:${key}`,
+    key,
+    name,
+    variations: variations.map(v => v.value),
+    weights: variations.map(v => v.weight / total),
+    meta: variations.map(v => ({ key: v.key, name: v.name })),
+    coverage,
+    hashAttribute: 'id',
+    hashVersion: 2,
+    seed: key,
+    phase: String(phase),
+  };
 }
 
 function rolloutRule(key: string, rollout: FlagDefinition['rollout']) {
   if (!rollout) return null;
+
+  // With a coverage the SDK skips people without an id; 100% means everyone.
+  if (rollout.percent >= 100) {
+    return { id: `rollout:${key}`, force: rollout.value };
+  }
 
   return {
     id: `rollout:${key}`,
@@ -89,34 +89,25 @@ export function buildFeaturePayload(flags: FlagDefinition[]) {
   };
 }
 
-interface ExperimentRow extends ExperimentDefinition {
-  endedAt: Date | null;
-}
-
 interface FlagRow {
   key: string;
   enabled: boolean;
   defaultValue: unknown;
   rollout: FlagDefinition['rollout'];
-  experiments: ExperimentRow[];
+  experiments: ExperimentDefinition[];
 }
 
-// The experiment that currently decides what a flag serves: the active one
-// (running or paused), otherwise the latest completed one that has a winner.
-function governingExperiment(experiments: ExperimentRow[]): ExperimentDefinition | null {
+// Only a running or paused experiment decides what a flag serves. The winner of
+// a completed one lives in the flag's own rollout (see completeExperiment), so
+// the flag can be changed afterwards like any other.
+function activeExperiment(experiments: ExperimentDefinition[]): ExperimentDefinition | null {
   const active = experiments.find(e => e.status === 'running' || e.status === 'paused');
 
-  const winner = experiments
-    .filter(e => e.status === 'completed' && e.winner)
-    .sort((a, b) => (b.endedAt?.getTime() ?? 0) - (a.endedAt?.getTime() ?? 0))[0];
+  if (!active) return null;
 
-  const chosen = active ?? winner;
+  const { key, name, status, phase, coverage, variations } = active;
 
-  if (!chosen) return null;
-
-  const { key, name, status, phase, coverage, winner: winnerKey, variations } = chosen;
-
-  return { key, name, status, phase, coverage, winner: winnerKey, variations };
+  return { key, name, status, phase, coverage, variations };
 }
 
 export function toFlagDefinitions(flags: FlagRow[]): FlagDefinition[] {
@@ -125,6 +116,6 @@ export function toFlagDefinitions(flags: FlagRow[]): FlagDefinition[] {
     enabled,
     defaultValue,
     rollout,
-    experiment: governingExperiment(experiments),
+    experiment: activeExperiment(experiments),
   }));
 }

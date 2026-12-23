@@ -66,3 +66,14 @@ test('needs view access', async () => {
   expect((await GET(request(), { params })).status).toBe(401);
   expect(reportMock).not.toHaveBeenCalled();
 });
+
+test('a slow or unreachable app database is a 503, not a crash', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  reportMock.mockRejectedValue(new Error('canceling statement due to statement timeout'));
+
+  const response = await GET(request(), { params });
+
+  expect(response.status).toBe(503);
+  expect((await response.json()).error.code).toBe('business-unavailable');
+  log.mockRestore();
+});

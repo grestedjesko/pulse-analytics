@@ -33,7 +33,8 @@ const handler = createUmamiMcpHttpHandler({
       baseUrl: `${baseUrl}${basePath}/api`,
       token: authInfo.token,
       fetch: createInProcessFetch(),
-    });
+      // @umami/mcp is typed against the published copy of the same client.
+    }) as any;
   },
 });
 

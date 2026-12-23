@@ -24,8 +24,8 @@ export function EventsPage({ websiteId }) {
   };
 
   return (
-    <Column gap="3">
-      <WebsiteControls websiteId={websiteId} />
+    <Column gap="2">
+      <WebsiteControls websiteId={websiteId} title={t(labels.events)} />
       <EventsMetricsBar websiteId={websiteId} />
       <Panel minWidth="0" width="100%" style={{ overflow: 'hidden' }}>
         <Tabs
@@ -43,7 +43,7 @@ export function EventsPage({ websiteId }) {
           </TabPanel>
           <TabPanel id="chart" style={{ minWidth: 0, width: '100%' }}>
             <Column gap="6">
-              <Column border="bottom" paddingBottom="6">
+              <Column paddingBottom="4">
                 <EventsChart websiteId={websiteId} limit={50} />
               </Column>
               <MetricsTable

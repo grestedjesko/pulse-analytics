@@ -1,16 +1,4 @@
 import { useExperimentText } from '@/components/experiments/hooks';
-import {
-  ChartLine,
-  Clock,
-  Eye,
-  Flag,
-  FlaskConical,
-  Repeat,
-  Sparkles,
-  Tag,
-  User,
-} from '@/components/icons';
-import { Funnel, Lightning, Magnet, Money } from '@/components/svg';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
@@ -33,20 +21,17 @@ export function useWebsiteNavItems(websiteId: string) {
       excludeBounce: undefined,
     });
 
-  // PIKME menu: four topics, each number in one place. Money and people come
-  // from the PIKME database, events and funnels from Umami. Umami pages that
-  // PIKME does not use (compare, breakdown, performance, sessions, journeys,
-  // heatmaps, replays, segments, cohorts, UTM, attribution, active users) are
-  // left out of the menu but still open by direct link.
+  // PIKME menu: each number lives in one place. Money and people come from the
+  // PIKME database, events and funnels from Umami. The Umami pages PIKME does not
+  // use are left out; next.config.ts redirects most of them.
   const items = [
     {
       label: text.navOverview,
       items: [
-        { id: 'overview', label: text.summary, icon: <Eye />, path: renderPath('') },
+        { id: 'overview', label: text.summary, path: renderPath('') },
         {
           id: 'realtime',
           label: t(labels.realtime),
-          icon: <Clock />,
           path: renderPath('/realtime'),
         },
       ],
@@ -54,11 +39,10 @@ export function useWebsiteNavItems(websiteId: string) {
     {
       label: text.navMoney,
       items: [
-        { id: 'revenue', label: text.revenue, icon: <Money />, path: renderPath('/revenue') },
+        { id: 'revenue', label: text.revenue, path: renderPath('/revenue') },
         {
           id: 'subscriptions',
           label: text.subscriptions,
-          icon: <Repeat />,
           path: renderPath('/subscriptions'),
         },
       ],
@@ -66,14 +50,13 @@ export function useWebsiteNavItems(websiteId: string) {
     {
       label: text.navPeople,
       items: [
-        { id: 'users', label: text.users, icon: <User />, path: renderPath('/users') },
+        { id: 'users', label: text.users, path: renderPath('/users') },
         {
           id: 'retention',
           label: text.retention,
-          icon: <Magnet />,
           path: renderPath('/retention'),
         },
-        { id: 'sources', label: text.sources, icon: <Tag />, path: renderPath('/sources') },
+        { id: 'sources', label: text.sources, path: renderPath('/sources') },
       ],
     },
     {
@@ -82,12 +65,10 @@ export function useWebsiteNavItems(websiteId: string) {
         {
           id: 'generations',
           label: text.generationsTitle,
-          icon: <Sparkles />,
           path: renderPath('/generations'),
         },
-        { id: 'traffic', label: text.traffic, icon: <ChartLine />, path: renderPath('/traffic') },
-        { id: 'events', label: t(labels.events), icon: <Lightning />, path: renderPath('/events') },
-        { id: 'funnel', label: t(labels.funnels), icon: <Funnel />, path: renderPath('/funnels') },
+        { id: 'events', label: t(labels.events), path: renderPath('/events') },
+        { id: 'funnel', label: t(labels.funnels), path: renderPath('/funnels') },
       ],
     },
     {
@@ -96,17 +77,25 @@ export function useWebsiteNavItems(websiteId: string) {
         {
           id: 'experiments',
           label: text.abTests,
-          icon: <FlaskConical />,
           path: renderPath('/experiments'),
         },
-        { id: 'flags', label: text.flags, icon: <Flag />, path: renderPath('/flags') },
+        { id: 'flags', label: text.flags, path: renderPath('/flags') },
       ],
+    },
+    {
+      items: [{ id: 'settings', label: text.settings, path: renderPath('/settings') }],
     },
   ];
 
+  // Nested pages (an experiment, say) keep their section lit; Summary is the
+  // project root, so it must match exactly.
   const selectedKey = items
     .flatMap(e => e.items)
-    .find(({ path }) => path && pathname.endsWith(path.split('?')[0]))?.id;
+    .find(({ id, path }) => {
+      const base = path.split('?')[0];
+
+      return pathname === base || (id !== 'overview' && pathname.startsWith(`${base}/`));
+    })?.id;
 
   return { items, selectedKey, renderPath };
 }

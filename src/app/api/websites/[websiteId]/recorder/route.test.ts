@@ -40,3 +40,19 @@ describe('recorder config route CORS', () => {
     expect(response.headers.get('Cache-Control')).toContain('max-age=60');
   });
 });
+
+describe('DISABLE_SESSION_REPLAY', () => {
+  test('reports the recorder as disabled without loading the website', async () => {
+    vi.stubEnv('DISABLE_SESSION_REPLAY', 'true');
+
+    const response = await GET(new Request('http://localhost/api/websites/test/recorder'), {
+      params: Promise.resolve({ websiteId: '11111111-1111-4111-8111-111111111111' }),
+    });
+
+    expect(await response.json()).toEqual({ enabled: false });
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(getWebsiteMock).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
+  });
+});

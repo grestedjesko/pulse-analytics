@@ -38,16 +38,6 @@ export function rgb2Hex(r: number, g: number, b: number, prefix = '') {
   return `${prefix}${r.toString(16)}${g.toString(16)}${b.toString(16)}`;
 }
 
-export function getPastel(color: string, factor: number = 0.5, prefix = '') {
-  let { r, g, b } = hex2RGB(color);
-
-  r = Math.floor((r + 255 * factor) / (1 + factor));
-  g = Math.floor((g + 255 * factor) / (1 + factor));
-  b = Math.floor((b + 255 * factor) / (1 + factor));
-
-  return rgb2Hex(r, g, b, prefix);
-}
-
 export function getColor(seed: string, min: number = 0, max: number = 255) {
   const color = hex6(seed);
   const { r, g, b } = hex2RGB(color, min, max);

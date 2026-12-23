@@ -31,7 +31,7 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
 
   if (cloudMode && !hasFeature('replays')) {
     return (
-      <Column gap="3">
+      <Column gap="2">
         <Panel>
           <EmptyPlaceholder
             icon={<Video />}
@@ -52,7 +52,7 @@ export function ReplaysPage({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap="3">
-      <WebsiteControls websiteId={websiteId} />
+      <WebsiteControls websiteId={websiteId} title={t(labels.replays)} />
       <Panel>
         <Tabs selectedKey={tab} onSelectionChange={handleSelect}>
           <TabList>

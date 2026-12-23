@@ -196,6 +196,14 @@ describe('analyzeExperiment', () => {
     ).rejects.toThrow(new StatsEngineError('Stats engine returned 400: bad input'));
   });
 
+  test('an unreachable service is a StatsEngineError too', async () => {
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('fetch failed'));
+
+    await expect(
+      analyzeExperiment(analysis, { url: 'http://stats:8000', fetch: fetchMock }),
+    ).rejects.toThrow(new StatsEngineError('Stats engine is unreachable: fetch failed'));
+  });
+
   test('throws when the stats service is not configured', async () => {
     await expect(analyzeExperiment(analysis, { url: '' })).rejects.toThrow(/STATS_URL/);
   });

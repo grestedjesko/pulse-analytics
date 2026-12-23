@@ -7,7 +7,7 @@ import { PageBody } from '@/components/common/PageBody';
 export function WebsiteLayout({ websiteId, children }: { websiteId: string; children: ReactNode }) {
   return (
     <WebsiteProvider websiteId={websiteId}>
-      <PageBody gap>
+      <PageBody>
         <Column>{children}</Column>
       </PageBody>
     </WebsiteProvider>

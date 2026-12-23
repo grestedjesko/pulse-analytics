@@ -83,19 +83,9 @@ By default, this will launch the application on `http://localhost:3000`. You wil
 
 ## 🐳 Installing with Docker
 
-Umami provides Docker images as well as a Docker compose file for easy deployment.
-
-Docker image:
-
-```bash
-docker pull docker.umami.is/umami-software/umami:latest
-```
-
-Docker compose (Runs Umami with a PostgreSQL database):
-
-```bash
-docker compose up -d
-```
+This fork is built from source by Docker Compose; the upstream Umami images do not include its
+changes. Setup, variables, updates and backups are described in [docs/DEPLOY.md](docs/DEPLOY.md)
+(in Russian).
 
 ---
 
@@ -109,12 +99,7 @@ pnpm install
 pnpm build
 ```
 
-To update the Docker image, simply pull the new images and rebuild:
-
-```bash
-docker compose pull
-docker compose up --force-recreate -d
-```
+For Docker Compose installations, see the update steps in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ---
 

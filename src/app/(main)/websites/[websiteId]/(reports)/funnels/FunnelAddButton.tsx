@@ -1,17 +1,15 @@
-import { useMessages } from '@/components/hooks';
-import { Plus } from '@/components/icons';
+import { useExperimentText } from '@/components/experiments/hooks';
 import { DialogButton } from '@/components/input/DialogButton';
 import { FunnelEditForm } from './FunnelEditForm';
 
 export function FunnelAddButton({ websiteId }: { websiteId: string }) {
-  const { t, labels } = useMessages();
+  const text = useExperimentText();
 
   return (
     <DialogButton
       variant="primary"
-      icon={<Plus />}
-      label={t(labels.funnel)}
-      title={t(labels.funnel)}
+      label={text.newFunnel}
+      title={text.newFunnel}
       width="700px"
       height="600px"
     >

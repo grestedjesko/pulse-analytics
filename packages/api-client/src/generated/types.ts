@@ -510,6 +510,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/features/{clientKey}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get features client key
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getFeaturesClientKey'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/heartbeat': {
     parameters: {
       query?: never;
@@ -1358,6 +1378,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/websites/{websiteId}/active-users': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id active users
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdActiveUsers'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/websites/{websiteId}/annotations': {
     parameters: {
       query?: never;
@@ -1436,6 +1476,26 @@ export interface paths {
     };
     /** Get website breakdown */
     get: operations['getWebsiteBreakdown'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/business': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id business
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdBusiness'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1784,6 +1844,138 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/websites/{websiteId}/experiments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id experiments
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdExperiments'];
+    put?: never;
+    /**
+     * Create or update websites website id experiments
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    post: operations['postWebsitesWebsiteIdExperiments'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/experiments/{experimentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id experiments experiment id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdExperimentsExperimentId'];
+    put?: never;
+    /**
+     * Create or update websites website id experiments experiment id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    post: operations['postWebsitesWebsiteIdExperimentsExperimentId'];
+    /**
+     * Delete websites website id experiments experiment id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    delete: operations['deleteWebsitesWebsiteIdExperimentsExperimentId'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/experiments/{experimentId}/daily': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id experiments experiment id daily
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdExperimentsExperimentIdDaily'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/experiments/{experimentId}/recordings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id experiments experiment id recordings
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdExperimentsExperimentIdRecordings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/experiments/{experimentId}/results': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id experiments experiment id results
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdExperimentsExperimentIdResults'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/experiments/{experimentId}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Create or update websites website id experiments experiment id status
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    post: operations['postWebsitesWebsiteIdExperimentsExperimentIdStatus'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/websites/{websiteId}/export': {
     parameters: {
       query?: never;
@@ -1799,6 +1991,58 @@ export interface paths {
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/flags': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id flags
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdFlags'];
+    put?: never;
+    /**
+     * Create or update websites website id flags
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    post: operations['postWebsitesWebsiteIdFlags'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/websites/{websiteId}/flags/{flagId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get websites website id flags flag id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    get: operations['getWebsitesWebsiteIdFlagsFlagId'];
+    put?: never;
+    /**
+     * Create or update websites website id flags flag id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    post: operations['postWebsitesWebsiteIdFlagsFlagId'];
+    /**
+     * Delete websites website id flags flag id
+     * @description Generated from the App Router handler and its request-validation source. Add a colocated contract.ts to supply exact response models and curated documentation.
+     */
+    delete: operations['deleteWebsitesWebsiteIdFlagsFlagId'];
     options?: never;
     head?: never;
     patch?: never;
@@ -6331,6 +6575,92 @@ export interface operations {
            *         "code": "unauthorized",
            *         "message": "Unauthorized.",
            *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getFeaturesClientKey: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        clientKey: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            dateUpdated: string;
+            features: {
+              [key: string]: {
+                defaultValue: unknown;
+                rules: (
+                  | {
+                      coverage: number;
+                      hashAttribute: string;
+                      hashVersion: number;
+                      /** @description Unique identifier of the resource. */
+                      id: string;
+                      key: string;
+                      meta: {
+                        key: string;
+                        /** @description Display name of the resource. */
+                        name: string;
+                      }[];
+                      /** @description Display name of the resource. */
+                      name: string;
+                      phase: string;
+                      seed: string;
+                      variations: unknown[];
+                      weights: number[];
+                    }
+                  | {
+                      coverage?: null;
+                      force: unknown;
+                      hashAttribute?: null;
+                      hashVersion?: null;
+                      /** @description Unique identifier of the resource. */
+                      id: string;
+                      seed?: null;
+                    }
+                  | {
+                      coverage: number;
+                      force: unknown;
+                      hashAttribute: string;
+                      hashVersion: number;
+                      /** @description Unique identifier of the resource. */
+                      id: string;
+                      seed: string;
+                    }
+                )[];
+              };
+            };
+          };
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
            *       }
            *     }
            */
@@ -12353,6 +12683,85 @@ export interface operations {
       };
     };
   };
+  getWebsitesWebsiteIdActiveUsers: {
+    parameters: {
+      query?: {
+        /** @description Comparison period: prev for the previous period or yoy for the same period last year. */
+        compare?: 'prev' | 'yoy';
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt?: number;
+        /** @description End of the date range as an ISO 8601 date or date-time. */
+        endDate?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt?: number;
+        /** @description Start of the date range as an ISO 8601 date or date-time. */
+        startDate?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+      };
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            dau: number;
+            day: string;
+            mau: number;
+            wau: number;
+          }[];
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   getWebsiteAnnotations: {
     parameters: {
       query?: {
@@ -13151,6 +13560,188 @@ export interface operations {
            *         "code": "not-found",
            *         "message": "Not found.",
            *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdBusiness: {
+    parameters: {
+      query?: {
+        /** @description Comparison period: prev for the previous period or yoy for the same period last year. */
+        compare?: 'prev' | 'yoy';
+        /** @description End of the date range as a Unix timestamp in milliseconds. */
+        endAt?: number;
+        /** @description End of the date range as an ISO 8601 date or date-time. */
+        endDate?: string;
+        /** @description Start of the date range as a Unix timestamp in milliseconds. */
+        startAt?: number;
+        /** @description Start of the date range as an ISO 8601 date or date-time. */
+        startDate?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+        /** @description Time interval used to group results: minute, hour, day, month, or year. */
+        unit?: string;
+      };
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | {
+                connected: boolean;
+              }
+            | {
+                cohorts: {
+                  depth: number;
+                  paying: {
+                    retention: number[];
+                    size: number;
+                    weekStart: string;
+                  }[];
+                  registration: {
+                    retention: number[];
+                    size: number;
+                    weekStart: string;
+                  }[];
+                };
+                connected: boolean;
+                daily: {
+                  activeUsers: number;
+                  churnedSubscriptions: number;
+                  day: string;
+                  generations: number;
+                  newRevenue: number;
+                  newSubscriptions: number;
+                  payers: number;
+                  payingActiveUsers: number;
+                  payments: number;
+                  registrations: number;
+                  repeatPayments: number;
+                  revenue: number;
+                  starsRevenue: number;
+                  subscriptionsAtStart: number;
+                }[];
+                generationTypes: {
+                  apiCostUsd: number;
+                  completed: number;
+                  failed: number;
+                  type: string;
+                }[];
+                methods: {
+                  method: string;
+                  payments: number;
+                  revenue: number;
+                }[];
+                models: {
+                  apiCostUsd: number;
+                  completed: number;
+                  failed: number;
+                  model: string;
+                }[];
+                products: {
+                  payers: number;
+                  payments: number;
+                  product: string;
+                  revenue: number;
+                }[];
+                sources: {
+                  adSpendUsd: number;
+                  payers: number;
+                  registrations: number;
+                  revenue: number;
+                  source: string;
+                }[];
+                stacks: {
+                  models: {
+                    key: string;
+                    values: number[];
+                  }[];
+                  sources: {
+                    key: string;
+                    values: number[];
+                  }[];
+                };
+                starsRate: number;
+                totals: {
+                  activeSubscriptions: number;
+                  activeUsers: number;
+                  adSpendUsd: number;
+                  apiCostUsd: number;
+                  failedGenerations: number;
+                  generations: number;
+                  newPayers: number;
+                  payers: number;
+                  payments: number;
+                  registrations: number;
+                  revenue: number;
+                  starsRevenue: number;
+                };
+              };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Service unavailable. */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "service-unavailable",
+           *         "message": "Service unavailable.",
+           *         "status": 503
            *       }
            *     }
            */
@@ -15226,6 +15817,1361 @@ export interface operations {
       };
     };
   };
+  getWebsitesWebsiteIdExperiments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Data returned by the operation. */
+            data: ({
+              flag: {
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was created.
+                 */
+                createdAt: string;
+                /** @description ID of the user who created the resource. */
+                createdBy: string;
+                defaultValue:
+                  | string
+                  | number
+                  | false
+                  | true
+                  | {
+                      [key: string]:
+                        | string
+                        | number
+                        | false
+                        | true
+                        | unknown
+                        | {
+                            length: number;
+                          };
+                    }
+                  | {
+                      length: number;
+                    };
+                /** @description Description of the resource. */
+                description: string;
+                enabled: boolean;
+                /** @description Unique identifier of the resource. */
+                id: string;
+                key: string;
+                rollout:
+                  | string
+                  | number
+                  | false
+                  | true
+                  | {
+                      [key: string]:
+                        | string
+                        | number
+                        | false
+                        | true
+                        | unknown
+                        | {
+                            length: number;
+                          };
+                    }
+                  | {
+                      length: number;
+                    };
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was last updated.
+                 */
+                updatedAt: string;
+                /** @description ID of the website. */
+                websiteId: string;
+              };
+            } & {
+              coverage: number;
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description ID of the user who created the resource. */
+              createdBy: string;
+              /**
+               * Format: date-time
+               * @description Date and time the recording ended.
+               */
+              endedAt: string;
+              flagId: string;
+              hypothesis: string;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              key: string;
+              metrics:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description Display name of the resource. */
+              name: string;
+              phase: number;
+              /**
+               * Format: date-time
+               * @description Date and time the recording started.
+               */
+              startedAt: string;
+              status: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              variations:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description ID of the website. */
+              websiteId: string;
+              winner: string;
+            })[];
+          };
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postWebsitesWebsiteIdExperiments: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': unknown;
+      };
+    };
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            coverage: number;
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description Date and time the recording ended.
+             */
+            endedAt: string;
+            flagId: string;
+            hypothesis: string;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            metrics:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Display name of the resource. */
+            name: string;
+            phase: number;
+            /**
+             * Format: date-time
+             * @description Date and time the recording started.
+             */
+            startedAt: string;
+            status: string;
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            variations:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description ID of the website. */
+            websiteId: string;
+            winner: string;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdExperimentsExperimentId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            flag: {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description ID of the user who created the resource. */
+              createdBy: string;
+              defaultValue:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description Description of the resource. */
+              description: string;
+              enabled: boolean;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              key: string;
+              rollout:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the website. */
+              websiteId: string;
+            };
+          } & {
+            coverage: number;
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description Date and time the recording ended.
+             */
+            endedAt: string;
+            flagId: string;
+            hypothesis: string;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            metrics:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Display name of the resource. */
+            name: string;
+            phase: number;
+            /**
+             * Format: date-time
+             * @description Date and time the recording started.
+             */
+            startedAt: string;
+            status: string;
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            variations:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description ID of the website. */
+            websiteId: string;
+            winner: string;
+          };
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postWebsitesWebsiteIdExperimentsExperimentId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': unknown;
+      };
+    };
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            coverage: number;
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description Date and time the recording ended.
+             */
+            endedAt: string;
+            flagId: string;
+            hypothesis: string;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            metrics:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Display name of the resource. */
+            name: string;
+            phase: number;
+            /**
+             * Format: date-time
+             * @description Date and time the recording started.
+             */
+            startedAt: string;
+            status: string;
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            variations:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description ID of the website. */
+            websiteId: string;
+            winner: string;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  deleteWebsitesWebsiteIdExperimentsExperimentId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * @description Whether the operation succeeded.
+             * @constant
+             */
+            ok: true;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdExperimentsExperimentIdDaily: {
+    parameters: {
+      query?: {
+        /** @description Numeric aggregation to calculate for the selected property. */
+        metric?: string;
+        /** @description IANA time zone used to interpret dates and group results, for example America/New_York. */
+        timezone?: string;
+      };
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | {
+                days: null[];
+                metric: {
+                  /** @description Unique identifier of the resource. */
+                  id: string;
+                  /** @description Display name of the resource. */
+                  name: string;
+                  type: 'event' | 'value' | 'path' | 'funnel';
+                };
+              }
+            | {
+                days: {
+                  day: string;
+                  users: number;
+                  value: number;
+                  variation: string;
+                }[];
+                metric: {
+                  /** @description Unique identifier of the resource. */
+                  id: string;
+                  /** @description Display name of the resource. */
+                  name: string;
+                  type: 'event' | 'value' | 'path' | 'funnel';
+                };
+              };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdExperimentsExperimentIdRecordings: {
+    parameters: {
+      query: {
+        variation: string;
+      };
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | {
+                /** @description Data returned by the operation. */
+                data: null[];
+              }
+            | {
+                /** @description Data returned by the operation. */
+                data: {
+                  /** @description Custom identifier assigned to the visitor. */
+                  distinctId: string;
+                  /**
+                   * Format: date-time
+                   * @description Date and time the recording ended.
+                   */
+                  endedAt: string;
+                  /** @description Unique identifier of the resource. */
+                  id: string;
+                  /**
+                   * Format: date-time
+                   * @description Date and time the recording started.
+                   */
+                  startedAt: string;
+                }[];
+              };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdExperimentsExperimentIdResults: {
+    parameters: {
+      query?: {
+        dimension?: unknown;
+        refresh?: string;
+      };
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json':
+            | {
+                snapshot: null;
+              }
+            | {
+                snapshot: {
+                  /**
+                   * Format: date-time
+                   * @description Date and time the record was created.
+                   */
+                  createdAt: string;
+                  dimension: string;
+                  /**
+                   * Format: date-time
+                   * @description End of the date range as an ISO 8601 date or date-time.
+                   */
+                  endDate: string;
+                  experimentId: string;
+                  exposures:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | {
+                        [key: string]:
+                          | string
+                          | number
+                          | false
+                          | true
+                          | unknown
+                          | {
+                              length: number;
+                            };
+                      }
+                    | {
+                        length: number;
+                      };
+                  /** @description Unique identifier of the resource. */
+                  id: string;
+                  results:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | {
+                        [key: string]:
+                          | string
+                          | number
+                          | false
+                          | true
+                          | unknown
+                          | {
+                              length: number;
+                            };
+                      }
+                    | {
+                        length: number;
+                      };
+                  /**
+                   * Format: date-time
+                   * @description Start of the date range as an ISO 8601 date or date-time.
+                   */
+                  startDate: string;
+                };
+              }
+            | {
+                engineError: string;
+                snapshot: {
+                  /**
+                   * Format: date-time
+                   * @description Date and time the record was created.
+                   */
+                  createdAt: string;
+                  dimension: string;
+                  /**
+                   * Format: date-time
+                   * @description End of the date range as an ISO 8601 date or date-time.
+                   */
+                  endDate: string;
+                  experimentId: string;
+                  exposures:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | {
+                        [key: string]:
+                          | string
+                          | number
+                          | false
+                          | true
+                          | unknown
+                          | {
+                              length: number;
+                            };
+                      }
+                    | {
+                        length: number;
+                      };
+                  /** @description Unique identifier of the resource. */
+                  id: string;
+                  results:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | {
+                        [key: string]:
+                          | string
+                          | number
+                          | false
+                          | true
+                          | unknown
+                          | {
+                              length: number;
+                            };
+                      }
+                    | {
+                        length: number;
+                      };
+                  /**
+                   * Format: date-time
+                   * @description Start of the date range as an ISO 8601 date or date-time.
+                   */
+                  startDate: string;
+                };
+              }
+            | {
+                /** @description Error details returned when the operation fails. */
+                error: {
+                  code: string;
+                  /** @description Human-readable explanation of the result. */
+                  message: string;
+                  status: number;
+                };
+              };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description The operation completed successfully. */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Error details returned when the operation fails. */
+            error: {
+              code: string;
+              /** @description Human-readable explanation of the result. */
+              message: string;
+              status: number;
+            };
+          };
+        };
+      };
+    };
+  };
+  postWebsitesWebsiteIdExperimentsExperimentIdStatus: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        experimentId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': {
+          /** @enum {string} */
+          status: 'running' | 'paused' | 'completed';
+          winner?: string | null;
+        };
+      };
+    };
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            coverage: number;
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            /**
+             * Format: date-time
+             * @description Date and time the recording ended.
+             */
+            endedAt: string;
+            flagId: string;
+            hypothesis: string;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            metrics:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Display name of the resource. */
+            name: string;
+            phase: number;
+            /**
+             * Format: date-time
+             * @description Date and time the recording started.
+             */
+            startedAt: string;
+            status: string;
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            variations:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description ID of the website. */
+            websiteId: string;
+            winner: string;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
   exportWebsite: {
     parameters: {
       query?: {
@@ -15313,6 +17259,727 @@ export interface operations {
         };
         content: {
           'application/json': unknown;
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** @description Data returned by the operation. */
+            data: ({
+              experiments: {
+                coverage: number;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was created.
+                 */
+                createdAt: string;
+                /** @description ID of the user who created the resource. */
+                createdBy: string;
+                /**
+                 * Format: date-time
+                 * @description Date and time the recording ended.
+                 */
+                endedAt: string;
+                flagId: string;
+                hypothesis: string;
+                /** @description Unique identifier of the resource. */
+                id: string;
+                key: string;
+                metrics:
+                  | string
+                  | number
+                  | false
+                  | true
+                  | {
+                      [key: string]:
+                        | string
+                        | number
+                        | false
+                        | true
+                        | unknown
+                        | {
+                            length: number;
+                          };
+                    }
+                  | {
+                      length: number;
+                    };
+                /** @description Display name of the resource. */
+                name: string;
+                phase: number;
+                /**
+                 * Format: date-time
+                 * @description Date and time the recording started.
+                 */
+                startedAt: string;
+                status: string;
+                /**
+                 * Format: date-time
+                 * @description Date and time the record was last updated.
+                 */
+                updatedAt: string;
+                variations:
+                  | string
+                  | number
+                  | false
+                  | true
+                  | {
+                      [key: string]:
+                        | string
+                        | number
+                        | false
+                        | true
+                        | unknown
+                        | {
+                            length: number;
+                          };
+                    }
+                  | {
+                      length: number;
+                    };
+                /** @description ID of the website. */
+                websiteId: string;
+                winner: string;
+              }[];
+            } & {
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description ID of the user who created the resource. */
+              createdBy: string;
+              defaultValue:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description Description of the resource. */
+              description: string;
+              enabled: boolean;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              key: string;
+              rollout:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              /** @description ID of the website. */
+              websiteId: string;
+            })[];
+          };
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postWebsitesWebsiteIdFlags: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': unknown;
+      };
+    };
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            defaultValue:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Description of the resource. */
+            description: string;
+            enabled: boolean;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            rollout:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            /** @description ID of the website. */
+            websiteId: string;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  getWebsitesWebsiteIdFlagsFlagId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        flagId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            experiments: {
+              coverage: number;
+              /**
+               * Format: date-time
+               * @description Date and time the record was created.
+               */
+              createdAt: string;
+              /** @description ID of the user who created the resource. */
+              createdBy: string;
+              /**
+               * Format: date-time
+               * @description Date and time the recording ended.
+               */
+              endedAt: string;
+              flagId: string;
+              hypothesis: string;
+              /** @description Unique identifier of the resource. */
+              id: string;
+              key: string;
+              metrics:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description Display name of the resource. */
+              name: string;
+              phase: number;
+              /**
+               * Format: date-time
+               * @description Date and time the recording started.
+               */
+              startedAt: string;
+              status: string;
+              /**
+               * Format: date-time
+               * @description Date and time the record was last updated.
+               */
+              updatedAt: string;
+              variations:
+                | string
+                | number
+                | false
+                | true
+                | {
+                    [key: string]:
+                      | string
+                      | number
+                      | false
+                      | true
+                      | unknown
+                      | {
+                          length: number;
+                        };
+                  }
+                | {
+                    length: number;
+                  };
+              /** @description ID of the website. */
+              websiteId: string;
+              winner: string;
+            }[];
+          } & {
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            defaultValue:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Description of the resource. */
+            description: string;
+            enabled: boolean;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            rollout:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            /** @description ID of the website. */
+            websiteId: string;
+          };
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  postWebsitesWebsiteIdFlagsFlagId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        flagId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': unknown;
+      };
+    };
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * Format: date-time
+             * @description Date and time the record was created.
+             */
+            createdAt: string;
+            /** @description ID of the user who created the resource. */
+            createdBy: string;
+            defaultValue:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /** @description Description of the resource. */
+            description: string;
+            enabled: boolean;
+            /** @description Unique identifier of the resource. */
+            id: string;
+            key: string;
+            rollout:
+              | string
+              | number
+              | false
+              | true
+              | {
+                  [key: string]:
+                    | string
+                    | number
+                    | false
+                    | true
+                    | unknown
+                    | {
+                        length: number;
+                      };
+                }
+              | {
+                  length: number;
+                };
+            /**
+             * Format: date-time
+             * @description Date and time the record was last updated.
+             */
+            updatedAt: string;
+            /** @description ID of the website. */
+            websiteId: string;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+    };
+  };
+  deleteWebsitesWebsiteIdFlagsFlagId: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        flagId: string;
+        /** @description ID of the website. */
+        websiteId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The operation completed successfully. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /**
+             * @description Whether the operation succeeded.
+             * @constant
+             */
+            ok: true;
+          };
+        };
+      };
+      /** @description Bad request. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "bad-request",
+           *         "message": "Bad request.",
+           *         "status": 400
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Unauthorized. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "unauthorized",
+           *         "message": "Unauthorized.",
+           *         "status": 401
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
+        };
+      };
+      /** @description Not found. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "error": {
+           *         "code": "not-found",
+           *         "message": "Not found.",
+           *         "status": 404
+           *       }
+           *     }
+           */
+          'application/json': components['schemas']['ApiError'];
         };
       };
     };

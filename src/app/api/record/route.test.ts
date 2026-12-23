@@ -65,3 +65,17 @@ describe('record route CORS', () => {
     expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
   });
 });
+
+describe('DISABLE_SESSION_REPLAY', () => {
+  test('answers before reading the request', async () => {
+    vi.stubEnv('DISABLE_SESSION_REPLAY', '1');
+
+    const response = await POST(new Request('http://localhost/api/record', { method: 'POST' }));
+
+    expect(await response.json()).toEqual({ ok: false, reason: 'recorder_disabled' });
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe('*');
+    expect(parseRequestMock).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
+  });
+});

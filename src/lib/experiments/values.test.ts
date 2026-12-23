@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'vitest';
 import {
   assignMetricIds,
+  evenShare,
   formatFlagValue,
   formatFunnelSteps,
+  isFullSplit,
   parseFlagValue,
   parseFunnelSteps,
+  slugifyKey,
+  toShares,
+  weightTotal,
 } from './values';
 
 describe('parseFlagValue', () => {
@@ -86,5 +91,40 @@ describe('assignMetricIds', () => {
     ]).map(m => m.id);
 
     expect(new Set(ids).size).toBe(3);
+  });
+});
+
+describe('slugifyKey', () => {
+  test.each([
+    ['Paid top-up', 'paid-top-up'],
+    ['Новые пакеты №2', 'novye-pakety-2'],
+    ['  _Щётка!  ', 'schetka'],
+    ['!!!', ''],
+  ])('turns %j into %j', (name, key) => {
+    expect(slugifyKey(name)).toBe(key);
+  });
+
+  test('stays within the key length limit', () => {
+    expect(slugifyKey(`${'a'.repeat(99)} b`)).toBe('a'.repeat(99));
+  });
+});
+
+describe('traffic shares', () => {
+  test('an even split of three counts as 100%', () => {
+    const share = evenShare(3);
+
+    expect(share).toBe(33.33);
+    expect(weightTotal([share, share, share])).toBe(99.99);
+    expect(isFullSplit([share, share, share])).toBe(true);
+  });
+
+  test('rejects a wrong total and empty shares', () => {
+    expect(isFullSplit([50, 40])).toBe(false);
+    expect(isFullSplit([100, 0])).toBe(false);
+  });
+
+  test('converts relative weights and leaves full splits alone', () => {
+    expect(toShares([1, 3])).toEqual([25, 75]);
+    expect(toShares([70, 30])).toEqual([70, 30]);
   });
 });

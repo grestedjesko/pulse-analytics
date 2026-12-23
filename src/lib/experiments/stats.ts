@@ -61,6 +61,9 @@ export interface MetricResult {
   dimensions: DimensionResult[];
 }
 
+// Aggregates are small, so a healthy service answers in well under a second.
+const REQUEST_TIMEOUT_MS = 15_000;
+
 export class StatsEngineError extends Error {
   constructor(message: string) {
     super(message);
@@ -161,11 +164,19 @@ export async function analyzeExperiment(
     throw new StatsEngineError('Stats engine is not configured: set STATS_URL.');
   }
 
-  const response = await fetch(`${url.replace(/\/$/, '')}/analyze`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(buildStatsRequest(input)),
-  });
+  const payload = JSON.stringify(buildStatsRequest(input));
+  let response: Response;
+
+  try {
+    response = await fetch(`${url.replace(/\/$/, '')}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (e) {
+    throw new StatsEngineError(`Stats engine is unreachable: ${(e as Error).message}`);
+  }
 
   const body = await response.json().catch(() => ({}));
 

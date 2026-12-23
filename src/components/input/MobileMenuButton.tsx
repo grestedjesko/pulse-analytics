@@ -2,12 +2,11 @@ import {
   Button,
   type DialogRenderProps,
   DialogTrigger,
-  Icon,
   Sheet,
   type SheetProps,
 } from '@umami/react-zen';
 import { type ReactNode, useState } from 'react';
-import { Menu } from '@/components/icons';
+import { useExperimentText } from '@/components/experiments/hooks';
 
 export interface MobileMenuButtonProps extends Omit<SheetProps, 'children' | 'side'> {
   children?: ReactNode | ((props: DialogRenderProps) => ReactNode);
@@ -19,6 +18,7 @@ export function MobileMenuButton({
   onOpenChange,
   ...props
 }: MobileMenuButtonProps) {
+  const text = useExperimentText();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isOpen = controlledOpen ?? uncontrolledOpen;
   const handleOpenChange = (open: boolean) => {
@@ -30,11 +30,7 @@ export function MobileMenuButton({
 
   return (
     <DialogTrigger isOpen={isOpen} onOpenChange={handleOpenChange}>
-      <Button>
-        <Icon>
-          <Menu />
-        </Icon>
-      </Button>
+      <Button>{text.menu}</Button>
       <Sheet {...props} side="left">
         {typeof children === 'function'
           ? children({ close: () => handleOpenChange(false) })

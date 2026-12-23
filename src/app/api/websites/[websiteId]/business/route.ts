@@ -1,5 +1,6 @@
+import { serializeError } from 'serialize-error';
 import { getQueryFilters, parseRequest } from '@/lib/request';
-import { json, unauthorized } from '@/lib/response';
+import { json, serviceUnavailable, unauthorized } from '@/lib/response';
 import { withDateRange } from '@/lib/schema';
 import { canViewWebsite } from '@/permissions';
 import { createSerialCache } from '@/queries/sql/business/cache';
@@ -51,5 +52,17 @@ export async function GET(
   const { startDate, endDate, timezone } = await getQueryFilters(query, websiteId);
   const key = JSON.stringify({ startDate, endDate, timezone: timezone ?? 'UTC' });
 
-  return json({ connected: true, ...(await cachedReport(key)) });
+  // The app database is remote: a timeout or a lost connection is expected now
+  // and then, and must not look like a crash of this service.
+  try {
+    return json({ connected: true, ...(await cachedReport(key)) });
+  } catch (e) {
+    // eslint-disable-next-line no-console
+    console.log('business report failed', serializeError(e));
+
+    return serviceUnavailable({
+      message: 'The app database did not answer.',
+      code: 'business-unavailable',
+    });
+  }
 }

@@ -15,7 +15,11 @@ export function WebsitesDataTable({
   showActions?: boolean;
 }) {
   const { user } = useLoginQuery();
-  const queryResult = useUserWebsitesQuery({ userId: userId || user?.id, teamId });
+  // There is no team switcher, so the person's own list also holds team websites.
+  const queryResult = useUserWebsitesQuery(
+    { userId: userId || user?.id, teamId },
+    userId || teamId ? undefined : { includeTeams: true },
+  );
   const { renderUrl } = useNavigation();
 
   const renderLink = (row: any) => (

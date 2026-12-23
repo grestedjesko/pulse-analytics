@@ -1,6 +1,5 @@
-import { Button, Dialog, DialogTrigger, Icon, Modal, Text, useToast } from '@umami/react-zen';
+import { Button, Dialog, DialogTrigger, Modal, useToast } from '@umami/react-zen';
 import { useMessages, useModified } from '@/components/hooks';
-import { Plus } from '@/components/icons';
 import { UserAddForm } from './UserAddForm';
 
 export function UserAddButton({ onSave }: { onSave?: () => void }) {
@@ -17,10 +16,7 @@ export function UserAddButton({ onSave }: { onSave?: () => void }) {
   return (
     <DialogTrigger>
       <Button variant="primary" data-test="button-create-user">
-        <Icon>
-          <Plus />
-        </Icon>
-        <Text>{t(labels.createUser)}</Text>
+        {t(labels.createUser)}
       </Button>
       <Modal>
         <Dialog title={t(labels.createUser)} style={{ width: 400 }}>

@@ -1,58 +1,31 @@
 'use client';
-import { Grid } from '@umami/react-zen';
-import { firstBy } from 'thenby';
-import { GridRow } from '@/components/common/GridRow';
-import { PageBody } from '@/components/common/PageBody';
+import { Column } from '@umami/react-zen';
+import { LoadingPanel } from '@/components/common/LoadingPanel';
+import { PageTitle } from '@/components/common/PageTitle';
 import { Panel } from '@/components/common/Panel';
-import { useMobile, useRealtimeQuery } from '@/components/hooks';
-import { RealtimeChart } from '@/components/metrics/RealtimeChart';
-import { WorldMap } from '@/components/metrics/WorldMap';
-import { percentFilter } from '@/lib/filters';
-import { RealtimeCountries } from './RealtimeCountries';
-import { RealtimeHeader } from './RealtimeHeader';
+import { useExperimentText } from '@/components/experiments/hooks';
+import { useActiveUsersQuery, useRealtimeQuery } from '@/components/hooks';
+import { REALTIME_INTERVAL } from '@/lib/constants';
+import { formatNumber } from '@/lib/format';
 import { RealtimeLog } from './RealtimeLog';
-import { RealtimePaths } from './RealtimePaths';
-import { RealtimeReferrers } from './RealtimeReferrers';
 
 export function RealtimePage({ websiteId }: { websiteId: string }) {
+  const text = useExperimentText();
   const { data, isLoading, error } = useRealtimeQuery(websiteId);
-  const { isMobile } = useMobile();
-
-  if (isLoading || error) {
-    return <PageBody isLoading={isLoading} error={error} />;
-  }
-
-  const countries = percentFilter(
-    Object.keys(data.countries)
-      .map(key => ({ x: key, y: data.countries[key] }))
-      .sort(firstBy('y', -1)),
-  );
+  const { data: online } = useActiveUsersQuery(websiteId, { refetchInterval: REALTIME_INTERVAL });
 
   return (
-    <Grid gap="3">
-      <RealtimeHeader data={data} />
+    <Column gap="2">
+      <PageTitle
+        title={text.onlineNow}
+        figure={online ? formatNumber(online.visitors ?? 0) : undefined}
+        description={text.onlineNowHint}
+      />
       <Panel>
-        <RealtimeChart data={data} unit="minute" />
+        <LoadingPanel data={data} isLoading={isLoading} error={error} minHeight="300px">
+          {data && <RealtimeLog data={data} />}
+        </LoadingPanel>
       </Panel>
-      <Panel>
-        <RealtimeLog data={data} />
-      </Panel>
-      <GridRow layout="two">
-        <Panel>
-          <RealtimePaths data={data} />
-        </Panel>
-        <Panel>
-          <RealtimeReferrers data={data} />
-        </Panel>
-      </GridRow>
-      <GridRow layout="one-two">
-        <Panel>
-          <RealtimeCountries data={countries} />
-        </Panel>
-        <Panel gridColumn={isMobile ? null : 'span 2'} padding="0">
-          <WorldMap data={countries} />
-        </Panel>
-      </GridRow>
-    </Grid>
+    </Column>
   );
 }

@@ -3,9 +3,11 @@ import { parseRequest } from '@/lib/request';
 import { canUpdateWebsite, canViewWebsite } from '@/permissions';
 import {
   createExperiment,
+  createExperimentWithFlag,
   getWebsiteExperimentByKey,
   getWebsiteExperiments,
   getWebsiteFlag,
+  getWebsiteFlagByKey,
 } from '@/queries/prisma/experiment';
 import { GET, POST } from './route';
 
@@ -18,9 +20,11 @@ vi.mock('@/permissions', () => ({
 
 vi.mock('@/queries/prisma/experiment', () => ({
   createExperiment: vi.fn(),
+  createExperimentWithFlag: vi.fn(),
   getWebsiteExperimentByKey: vi.fn(),
   getWebsiteExperiments: vi.fn(),
   getWebsiteFlag: vi.fn(),
+  getWebsiteFlagByKey: vi.fn(),
 }));
 
 const parseRequestMock = vi.mocked(parseRequest);
@@ -88,6 +92,30 @@ test('POST creates a draft experiment on a flag of the website', async () => {
     status: 'draft',
     ...body,
   });
+});
+
+test('POST without a flag creates one with the experiment key', async () => {
+  const { flagId: _, ...withoutFlag } = body;
+  parseRequestMock.mockResolvedValue({ auth, body: withoutFlag, error: undefined } as any);
+  canUpdateWebsiteMock.mockResolvedValue(true);
+  vi.mocked(getWebsiteFlagByKey).mockResolvedValue(null);
+  vi.mocked(createExperimentWithFlag).mockResolvedValue({ id: 'exp-1' } as any);
+
+  expect((await POST(request(), { params })).status).toBe(200);
+  expect(vi.mocked(createExperimentWithFlag).mock.calls[0]).toEqual([
+    expect.objectContaining({ key: 'topup-packages', defaultValue: 'old', enabled: true }),
+    expect.objectContaining({ key: 'topup-packages', status: 'draft' }),
+  ]);
+});
+
+test('POST without a flag does not take over an existing one', async () => {
+  const { flagId: _, ...withoutFlag } = body;
+  parseRequestMock.mockResolvedValue({ auth, body: withoutFlag, error: undefined } as any);
+  canUpdateWebsiteMock.mockResolvedValue(true);
+  vi.mocked(getWebsiteFlagByKey).mockResolvedValue({ id: 'flag-1' } as any);
+
+  expect((await POST(request(), { params })).status).toBe(400);
+  expect(createExperimentWithFlag).not.toHaveBeenCalled();
 });
 
 test('POST rejects a flag that does not belong to the website', async () => {

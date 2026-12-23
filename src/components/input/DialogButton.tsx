@@ -43,7 +43,7 @@ export function DialogButton({
     height,
     minWidth,
     minHeight,
-    maxHeight: 'min(80dvh, calc(100dvh - 40px))',
+    maxHeight: 'calc(100dvh - 64px)',
     overflowY: 'auto',
     padding: '32px',
   };

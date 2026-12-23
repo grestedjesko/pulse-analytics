@@ -1,0 +1,41 @@
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.label {
+  padding: 0 12px 6px;
+  font-size: 13px;
+  color: var(--zen-fg-muted);
+}
+
+.link {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--zen-fg);
+  outline-offset: -2px;
+}
+
+.link:hover {
+  background: var(--block);
+}
+
+.selected,
+.selected:hover {
+  background: var(--zen-primary);
+  color: var(--zen-primary-fg);
+}
+
+.back {
+  color: var(--zen-fg-muted);
+}

@@ -1,16 +1,16 @@
 'use client';
 import { Column, DataColumn, Grid, Text } from '@umami/react-zen';
-import { startOfDay, subDays } from 'date-fns';
-import { type ReactElement, useMemo } from 'react';
+import type { ReactElement } from 'react';
 import { type BarSeries, StackedBars } from '@/components/charts/StackedBars';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
 import { useExperimentText } from '@/components/experiments/hooks';
 import { useApi } from '@/components/hooks/useApi';
-import { useDateParameters } from '@/components/hooks/useDateParameters';
 import type { ExperimentText } from '@/lib/experiments/messages';
 import { OTHER_KEY } from '@/queries/sql/business/constants';
 import type { BusinessReport, StackSeries } from '@/queries/sql/business/getBusinessReport';
+import { Audience } from './Audience';
+import { PageBar } from './PageBar';
 import {
   Cohorts,
   CURRENCY_SYMBOL,
@@ -18,13 +18,13 @@ import {
   type Kpi,
   Kpis,
   money,
-  PageBar,
   percent,
   ratio,
   sum,
   Table,
   usd,
 } from './parts';
+import { usePeriod } from './usePeriod';
 
 // PIKME pages: one report from the app database (/business, cached for five
 // minutes on the server); each page shows only its own topic, so every number
@@ -49,16 +49,20 @@ const PERIOD = 30;
 
 const asPercent = (value: number) => `${Math.round(value * 10) / 10}%`;
 
-function relativeChange(current: number, previous: number) {
+function relativeChange(current: number, previous: number): Kpi['change'] {
   if (!previous) return undefined;
-  const change = ((current - previous) / previous) * 100;
-  return `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(0)}%`;
+  const value = Math.round(((current - previous) / previous) * 100);
+  return { value, label: `${Math.abs(value)}%` };
 }
 
-function pointsChange(current: number | null, previous: number | null, unit: string) {
+function pointsChange(
+  current: number | null,
+  previous: number | null,
+  unit: string,
+): Kpi['change'] {
   if (current == null || previous == null) return undefined;
-  const change = current - previous;
-  return `${change >= 0 ? '+' : '−'}${Math.abs(change).toFixed(1)} ${unit}`;
+  const value = Math.round((current - previous) * 10) / 10;
+  return { value, label: `${Math.abs(value).toFixed(1)} ${unit}` };
 }
 
 function stackSeries(stacks: StackSeries[], text: ExperimentText): BarSeries[] {
@@ -82,7 +86,7 @@ function Charts({
   const list = Array.isArray(children) ? children : [children];
   let column = 0;
   return (
-    <Grid columns={{ base: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }} gap="4">
+    <Grid columns={{ base: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }} gap="2">
       {list.map((chart, index) => {
         const alone = column === 0 && index === list.length - 1;
         const full = wide.includes(index) || alone;
@@ -177,7 +181,17 @@ function Summary({ report, text }: ViewProps) {
   const totalOf = (days: typeof daily, pick: (row: (typeof daily)[number]) => number) =>
     sum(days, pick);
 
+  const churnChange = pointsChange(churnOf(last), churnOf(previous), text.pp);
+
   const items: Kpi[] = [
+    {
+      label: text.revenue,
+      value: money(totalOf(last, row => row.revenue)),
+      change: relativeChange(
+        totalOf(last, row => row.revenue),
+        totalOf(previous, row => row.revenue),
+      ),
+    },
     {
       label: text.registrations,
       value: count(totalOf(last, row => row.registrations)),
@@ -195,14 +209,6 @@ function Summary({ report, text }: ViewProps) {
       ),
     },
     {
-      label: text.revenue,
-      value: money(totalOf(last, row => row.revenue)),
-      change: relativeChange(
-        totalOf(last, row => row.revenue),
-        totalOf(previous, row => row.revenue),
-      ),
-    },
-    {
       label: text.activeSubscriptions,
       value: count(totals.activeSubscriptions),
       change: relativeChange(totals.activeSubscriptions, last[0]?.subscriptionsAtStart ?? 0),
@@ -210,17 +216,17 @@ function Summary({ report, text }: ViewProps) {
     {
       label: text.churn,
       value: percent(churnOf(last)),
-      change: pointsChange(churnOf(last), churnOf(previous), text.pp),
+      change: churnChange && { ...churnChange, reverse: true },
     },
   ];
 
   return (
     <>
-      <Kpis items={items} note={`${text.last30}, ${text.vsPrevious}`} />
-      <Charts wide={[2]}>
+      <Kpis items={items} lead />
+      <Charts wide={[0]}>
+        {charts.revenue({ report, text })}
         {charts.sources({ report, text })}
         {charts.models({ report, text })}
-        {charts.revenue({ report, text })}
         {charts.growth({ report, text })}
         {charts.churn({ report, text })}
       </Charts>
@@ -236,7 +242,6 @@ function Revenue({ report, text }: ViewProps) {
     <>
       <Kpis
         items={[
-          { label: text.revenue, value: money(totals.revenue) },
           { label: text.payments, value: count(totals.payments) },
           { label: text.payers, value: count(totals.payers) },
           { label: text.newPayers, value: count(totals.newPayers) },
@@ -246,10 +251,10 @@ function Revenue({ report, text }: ViewProps) {
           },
           { label: text.repeatPurchases, value: percent(ratio(repeats, totals.payments)) },
         ]}
-        note={`${text.starsRevenue}: ${money(totals.starsRevenue)} · ${text.starsRate}: ${report.starsRate.toFixed(2)}${CURRENCY_SYMBOL ? ` ${CURRENCY_SYMBOL}` : ''}`}
+        note={`${text.starsRevenue}: ${money(totals.starsRevenue)}. ${text.starsRate}: ${report.starsRate.toFixed(2)}${CURRENCY_SYMBOL ? ` ${CURRENCY_SYMBOL}` : ''}`}
       />
       <Charts>{charts.revenue({ report, text })}</Charts>
-      <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="4">
+      <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="2">
         <Table title={text.byProduct} data={report.products}>
           <DataColumn id="product" label={text.product}>
             {(row: any) => text.productNames[row.product] ?? row.product}
@@ -279,14 +284,13 @@ function Revenue({ report, text }: ViewProps) {
 }
 
 function Subscriptions({ report, text }: ViewProps) {
-  const { totals, daily } = report;
+  const { daily } = report;
   const churned = sum(daily, row => row.churnedSubscriptions);
 
   return (
     <>
       <Kpis
         items={[
-          { label: text.activeSubscriptions, value: count(totals.activeSubscriptions) },
           { label: text.newSubscriptions, value: count(sum(daily, row => row.newSubscriptions)) },
           { label: text.expiredSubscriptions, value: count(churned) },
           {
@@ -411,13 +415,12 @@ function Generations({ report, text }: ViewProps) {
     <>
       <Kpis
         items={[
-          { label: text.generations, value: count(totals.generations) },
           { label: text.failedGenerations, value: percent(ratio(totals.failedGenerations, all)) },
           { label: text.apiCost, value: usd(totals.apiCostUsd) },
         ]}
       />
       <Charts>{charts.models({ report, text })}</Charts>
-      <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="4">
+      <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="2">
         <Table title={text.byGenerationType} data={report.generationTypes}>
           <DataColumn id="type" label={text.type} />
           <DataColumn id="completed" label={text.done} align="end">
@@ -447,54 +450,78 @@ function Generations({ report, text }: ViewProps) {
   );
 }
 
+// `figure` is the number a page is about, shown next to its name. Pages with
+// several equal numbers have none.
 const VIEWS: Record<
   PikmeView,
-  { title: (text: ExperimentText) => string; Body: (props: ViewProps) => ReactElement }
+  {
+    title: (text: ExperimentText) => string;
+    figure?: (report: BusinessReport) => string;
+    Body: (props: ViewProps) => ReactElement;
+  }
 > = {
   summary: { title: t => t.summary, Body: Summary },
-  revenue: { title: t => t.revenue, Body: Revenue },
-  subscriptions: { title: t => t.subscriptions, Body: Subscriptions },
+  revenue: { title: t => t.revenue, figure: r => money(r.totals.revenue), Body: Revenue },
+  subscriptions: {
+    title: t => t.subscriptions,
+    figure: r => count(r.totals.activeSubscriptions),
+    Body: Subscriptions,
+  },
   users: { title: t => t.users, Body: Users },
   retention: { title: t => t.retention, Body: Retention },
   sources: { title: t => t.sources, Body: Sources },
-  generations: { title: t => t.generationsTitle, Body: Generations },
+  generations: {
+    title: t => t.generationsTitle,
+    figure: r => count(r.totals.generations),
+    Body: Generations,
+  },
 };
 
 export function PikmePage({ websiteId, view }: { websiteId: string; view: PikmeView }) {
   const text = useExperimentText();
-  const picked = useDateParameters();
   const isSummary = view === 'summary';
-  // The summary ignores the date picker: a fixed window, refreshed with the cache.
-  const summaryRange = useMemo(() => {
-    const end = new Date();
-    return { startAt: +startOfDay(subDays(end, SUMMARY_DAYS - 1)), endAt: +end };
-  }, []);
-  const { startAt, endAt } = isSummary ? summaryRange : picked;
-  const { timezone } = picked;
+  // The summary ignores the period buttons: a fixed window of whole days ending
+  // today, so the range stays the same all day and the server cache can hit.
+  const { startAt, endAt, timezone } = usePeriod(isSummary ? `${SUMMARY_DAYS - 1}day` : undefined);
   const { get, useQuery } = useApi();
   const { data, isLoading, isFetching, error } = useQuery<BusinessResponse>({
     queryKey: ['website:business', { websiteId, startAt, endAt, timezone }],
     queryFn: () => get(`/websites/${websiteId}/business`, { startAt, endAt, timezone }),
     enabled: !!websiteId,
   });
-  const { title, Body } = VIEWS[view];
+  const { title, figure, Body } = VIEWS[view];
 
   return (
-    <Column gap="4">
-      <PageBar websiteId={websiteId} title={title(text)} withDates={!isSummary} />
-      <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching} error={error}>
-        {data?.connected === false ? (
-          <Panel>
-            <Text color="muted">{text.businessNotConnected}</Text>
-          </Panel>
-        ) : (
-          data?.connected && (
-            <Column gap="4">
-              <Body report={data} text={text} />
-            </Column>
-          )
-        )}
-      </LoadingPanel>
+    <Column gap="2">
+      <PageBar
+        title={title(text)}
+        figure={data?.connected ? figure?.(data) : undefined}
+        description={isSummary ? `${text.last30}, ${text.vsPrevious}` : undefined}
+        withPeriod={!isSummary}
+      />
+      {error && !isFetching ? (
+        <Panel>
+          <Column gap="1">
+            <Text size="lg">{text.businessUnavailable}</Text>
+            <Text color="muted">{text.businessUnavailableHint}</Text>
+          </Column>
+        </Panel>
+      ) : (
+        <LoadingPanel data={data} isLoading={isLoading} isFetching={isFetching}>
+          {data?.connected === false ? (
+            <Panel>
+              <Text color="muted">{text.businessNotConnected}</Text>
+            </Panel>
+          ) : (
+            data?.connected && (
+              <Column gap="2">
+                <Body report={data} text={text} />
+              </Column>
+            )
+          )}
+        </LoadingPanel>
+      )}
+      {view === 'users' && <Audience websiteId={websiteId} />}
     </Column>
   );
 }

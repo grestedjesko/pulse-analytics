@@ -14,7 +14,6 @@ const experiment = {
   status: 'running' as const,
   phase: 0,
   coverage: 1,
-  winner: null,
   variations: [
     { key: 'control', name: 'Control', value: 'old', weight: 50 },
     { key: 'new-packages', name: 'New packages', value: 'new', weight: 50 },
@@ -100,22 +99,20 @@ describe('buildFeaturePayload with the official GrowthBook SDK', () => {
     expect(counts).toEqual({ old: USERS });
   });
 
-  test('a completed experiment serves the winner to everyone', () => {
-    const completed = {
-      ...flag,
-      experiment: { ...experiment, status: 'completed' as const, winner: 'new-packages' },
-    };
+  test('a rolled out winner is served to everyone, people without an id included', () => {
+    const rolledOut = { ...flag, experiment: null, rollout: { value: 'new', percent: 100 } };
 
-    const { counts, inExperiment } = distribution([completed], 'topup-packages');
+    const { counts, inExperiment } = distribution([rolledOut], 'topup-packages');
 
     expect(inExperiment).toBe(0);
     expect(counts).toEqual({ new: USERS });
+    expect(client([rolledOut]).evalFeature('topup-packages', { attributes: {} }).value).toBe('new');
   });
 
-  test('a completed experiment without a winner falls back to the default', () => {
-    const rolledBack = { ...flag, experiment: { ...experiment, status: 'completed' as const } };
+  test('a completed experiment by itself serves nothing', () => {
+    const completed = { ...flag, experiment: { ...experiment, status: 'completed' as const } };
 
-    expect(distribution([rolledBack], 'topup-packages').counts).toEqual({ old: USERS });
+    expect(distribution([completed], 'topup-packages').counts).toEqual({ old: USERS });
   });
 
   test('a disabled flag serves its default even with a running experiment', () => {
@@ -196,7 +193,6 @@ describe('toFlagDefinitions', () => {
 
   const row = (overrides: Partial<ExperimentRow>): ExperimentRow => ({
     ...experiment,
-    endedAt: null,
     ...overrides,
   });
 
@@ -210,7 +206,7 @@ describe('toFlagDefinitions', () => {
 
   test('uses the running experiment of a flag', () => {
     const [definition] = toFlagDefinitions([
-      flagRow([row({ key: 'old-test', status: 'completed', winner: 'control' }), row({})]),
+      flagRow([row({ key: 'old-test', status: 'completed' }), row({})]),
     ]);
 
     expect(definition.experiment?.key).toBe('topup-packages');
@@ -223,35 +219,8 @@ describe('toFlagDefinitions', () => {
     expect(definition.experiment?.status).toBe('paused');
   });
 
-  test('falls back to the most recently completed experiment with a winner', () => {
-    const [definition] = toFlagDefinitions([
-      flagRow([
-        row({
-          key: 'first',
-          status: 'completed',
-          winner: 'control',
-          endedAt: new Date('2026-09-01'),
-        }),
-        row({
-          key: 'second',
-          status: 'completed',
-          winner: 'new-packages',
-          endedAt: new Date('2026-10-01'),
-        }),
-        row({
-          key: 'rolled-back',
-          status: 'completed',
-          winner: null,
-          endedAt: new Date('2026-10-05'),
-        }),
-      ]),
-    ]);
-
-    expect(definition.experiment?.key).toBe('second');
-  });
-
-  test('ignores drafts', () => {
-    const [definition] = toFlagDefinitions([flagRow([row({ status: 'draft' })])]);
+  test.each(['draft', 'completed'] as const)('ignores a %s experiment', status => {
+    const [definition] = toFlagDefinitions([flagRow([row({ status })])]);
 
     expect(definition.experiment).toBeNull();
   });

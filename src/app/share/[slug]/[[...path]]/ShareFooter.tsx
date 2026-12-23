@@ -18,7 +18,7 @@ export function ShareFooter() {
       style={{ margin: '0 auto' }}
     >
       <Row border="top" justifyContent="flex-end" paddingY="4">
-        <ShareBranding size="sm" />
+        <ShareBranding />
       </Row>
     </Column>
   );

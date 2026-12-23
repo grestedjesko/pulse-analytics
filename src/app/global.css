@@ -1,26 +1,113 @@
-:root {
-  --zen-font-family: var(--font-inter), sans-serif;
-}
-
-/* Panels have no outline; in the light theme white on near-white needs a
-   faint shadow to read as a block, the dark theme separates by fill alone. */
+/* Pulse look: a white page, softly tinted blocks, no outlines and no shadows.
+   Zen reads its colors from --zen-* variables, so most of the look is set here;
+   its utility classes live in a cascade layer, so plain rules below win. */
 :root,
 [data-theme="light"] {
-  --panel-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.05);
+  --page: #ffffff;
+  --block: #f5f6f8;
+  --field: #f2f3f6;
+  --hairline: #e9ebef;
+  /* Controls that sit on a block. */
+  --on-block: #ffffff;
+  --on-block-hover: #eaecf0;
+
+  --zen-primary: #14161d;
+  --zen-primary-fg: #ffffff;
+  --zen-fg: #14161d;
+  --zen-fg-muted: #676c7a;
+  --zen-fg-disabled: #a5a9b4;
+  --zen-surface: #ffffff;
+  --zen-surface-raised: #ffffff;
+  --zen-surface-sunken: #f2f3f6;
+  --zen-surface-overlay: #ffffff;
+  --zen-surface-inverted: #14161d;
+  --zen-surface-disabled: #f5f6f8;
+  --zen-interactive-bg: #f0f1f4;
+  --zen-interactive-bg-hover: #e6e8ed;
+  --zen-interactive-bg-pressed: #dcdfe6;
+  --zen-border: #dfe2e8;
+  --zen-border-muted: var(--hairline);
+  --zen-border-strong: #c6cad3;
+  --zen-focus-ring: #3b6cf6;
+
+  --zen-status-success: #0c7a4a;
+  --zen-status-success-bg: #dcf5e7;
+  --zen-status-success-fg: #0a5f3a;
+  --zen-status-warning: #a86a00;
+  --zen-status-warning-bg: #fdf0d2;
+  --zen-status-warning-fg: #7d4f00;
+  --zen-status-error: #c2362b;
+  --zen-status-error-bg: #fde8e5;
+  --zen-status-error-fg: #96271e;
+
+  /* Chart series, in fixed order. Checked for color-blind readers with the
+     palette validator on --block, in both themes. */
+  --series-1: #3b6cf6;
+  --series-2: #f0803c;
+  --series-3: #12a594;
+  --series-4: #e0a100;
+  --series-5: #d6589f;
+  --series-rest: #b4b9c6;
+  /* The control group of an experiment: gray, so the challengers stand out. */
+  --series-control: #868c9d;
+  --grid: #e6e8ed;
+  --float-shadow: 0 12px 32px rgb(20 22 29 / 0.08);
 }
 
 [data-theme="dark"],
 .dark {
-  --panel-shadow: none;
+  --page: #101217;
+  --block: #1a1d24;
+  --field: #22262f;
+  --hairline: #2a2e38;
+  --on-block: #282d38;
+  --on-block-hover: #323846;
+
+  --zen-primary: #f3f4f7;
+  --zen-primary-fg: #14161d;
+  --zen-fg: #f3f4f7;
+  --zen-fg-muted: #9ca2b1;
+  --zen-fg-disabled: #5e6472;
+  --zen-surface: #1a1d24;
+  --zen-surface-raised: #101217;
+  --zen-surface-sunken: #22262f;
+  --zen-surface-overlay: #22262f;
+  --zen-surface-inverted: #f3f4f7;
+  --zen-surface-disabled: #1a1d24;
+  --zen-interactive-bg: #262a34;
+  --zen-interactive-bg-hover: #303541;
+  --zen-interactive-bg-pressed: #3a404e;
+  --zen-border: #343945;
+  --zen-border-muted: var(--hairline);
+  --zen-border-strong: #4a5060;
+  --zen-focus-ring: #5b86ff;
+
+  --zen-status-success: #4fd08f;
+  --zen-status-success-bg: #17392a;
+  --zen-status-success-fg: #8ae5b6;
+  --zen-status-warning: #eab54c;
+  --zen-status-warning-bg: #3b2f16;
+  --zen-status-warning-fg: #f3cf87;
+  --zen-status-error: #f4877c;
+  --zen-status-error-bg: #44211f;
+  --zen-status-error-fg: #f9b5ae;
+
+  --series-1: #5b86ff;
+  --series-2: #e0703a;
+  --series-3: #1fa08f;
+  --series-4: #c18a0a;
+  --series-5: #c24f90;
+  --series-rest: #5c6271;
+  --series-control: #8b91a1;
+  --grid: #2a2e38;
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
 }
 
-/* Preserve the brand accent when Zen applies its light or dark theme tokens. */
-:root,
-[data-theme="light"],
-[data-theme="dark"],
-.dark {
-  --zen-primary: oklch(62.3% 0.214 259.815);
-  --zen-primary-fg: oklch(98.5% 0 0);
+/* One typeface everywhere: keys, code samples and numbers included. */
+:root {
+  --zen-font-family: var(--font-onest), system-ui, sans-serif;
+  --zen-font-family-mono: var(--zen-font-family);
+  --font-weight-bold: 600;
 }
 
 /* Zen's rem-based typography and spacing assume the browser's default root size. */
@@ -30,15 +117,243 @@ html {
 
 html,
 body {
-  font-family: var(--zen-font-family), sans-serif;
+  font-family: var(--zen-font-family);
   color: var(--zen-fg);
-  background-color: var(--zen-surface-raised);
+  background-color: var(--page);
   width: 100%;
   min-height: 100vh;
 }
 
 body {
   font-size: 0.875rem;
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-color: var(--zen-border-strong) transparent;
+  scrollbar-width: thin;
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* Controls: flat, filled, same height and corner. Buttons are matched by class:
+   inside a dialog or menu trigger they lose their own data-slot. */
+.shadow-xs,
+.shadow-sm {
+  --tw-shadow: 0 0 #0000;
+}
+
+/* Dialogs and popups share these classes but are not controls. */
+.border-edge.bg-surface:is(div, button, textarea, input):where(
+  :not(
+    [data-slot="dialog"],
+    [data-slot="popover"],
+    [data-slot="menu-content"],
+    [data-slot="select-content"],
+    [data-slot="autocomplete-content"],
+    [data-slot="toast"]
+  )
+) {
+  background-color: var(--field);
+  border-color: transparent;
+}
+
+:is(button, a).inline-flex.rounded.h-9,
+[data-slot="select-trigger"]:not([data-size="sm"]),
+[data-slot="number-field-group"],
+.border-edge.bg-surface.h-9:not(:has(> textarea)) {
+  height: 40px;
+  border-radius: 12px;
+}
+
+:is(button, a).inline-flex.rounded:is(.h-8, .h-6) {
+  border-radius: 10px;
+}
+
+textarea[data-slot="textarea"],
+.border-edge.bg-surface:has(> textarea) {
+  border-radius: 12px;
+}
+
+.border-edge.bg-surface:is(div, button, textarea):hover {
+  border-color: transparent;
+}
+
+.border-edge.bg-surface:is(div, button, textarea):is(:focus-within, :focus-visible):where(
+  :not(
+    [data-slot="dialog"],
+    [data-slot="popover"],
+    [data-slot="menu-content"],
+    [data-slot="select-content"],
+    [data-slot="autocomplete-content"],
+    [data-slot="toast"]
+  )
+) {
+  border-color: var(--zen-focus-ring);
+  --tw-ring-shadow: 0 0 #0000;
+}
+
+:is([data-slot="number-field-decrement"], [data-slot="number-field-increment"]) {
+  border-color: transparent;
+}
+
+[data-slot="label"],
+[data-slot="field-label"] {
+  font-weight: 400;
+  color: var(--zen-fg-muted);
+}
+
+[data-slot="code"],
+code {
+  background-color: transparent;
+  padding: 0;
+}
+
+:is([data-slot="checkbox"], [data-slot="radio"]):not([data-checked]) {
+  background-color: var(--field);
+  border-color: var(--zen-border-strong);
+}
+
+[data-slot="switch"]:not([data-checked]) {
+  background-color: var(--zen-border-strong);
+}
+
+[data-slot="switch-thumb"] {
+  background-color: #ffffff;
+}
+
+[data-theme="dark"] [data-slot="switch"][data-checked] [data-slot="switch-thumb"] {
+  background-color: #14161d;
+}
+
+/* Segmented controls and tabs. */
+[data-slot="toggle-group"] {
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--field);
+}
+
+[data-slot="toggle-group-item"] {
+  height: 34px;
+  padding-inline: 14px;
+  border: 0 !important;
+  border-radius: 10px;
+  color: var(--zen-fg-muted);
+}
+
+[data-slot="toggle-group-item"]:hover {
+  background-color: transparent;
+  color: var(--zen-fg);
+}
+
+[data-slot="toggle-group-item"][data-pressed] {
+  background-color: var(--segment, var(--page));
+  color: var(--zen-fg);
+}
+
+[data-slot="tabs-list"][data-variant="line"] {
+  border-color: transparent;
+}
+
+[data-slot="tabs-trigger"] {
+  font-size: 1rem;
+}
+
+/* Tables: quiet header, hairlines between rows only. */
+[data-slot="table-column"] {
+  align-items: center;
+  font-weight: 400;
+  color: var(--zen-fg-muted);
+  font-size: 13px;
+}
+
+[data-slot="table-row"] {
+  min-height: 52px;
+  border-color: var(--hairline);
+}
+
+[data-slot="table-body"] > [data-slot="table-row"]:last-child {
+  border-bottom: 0;
+}
+
+[data-slot="table-cell"] a {
+  text-decoration: none;
+}
+
+[data-slot="table-cell"] a:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--zen-border-strong);
+}
+
+/* Things that float above the page are the only ones with a (soft) shadow. */
+:is(
+  .zen-popover,
+  [data-slot="popover"],
+  [data-slot="menu-content"],
+  [data-slot="select-content"],
+  [data-slot="autocomplete-content"],
+  [data-slot="toast"]
+):not(.zen-popover-fullscreen) {
+  border-color: transparent;
+  border-radius: 16px;
+  box-shadow: var(--float-shadow);
+}
+
+:is([data-slot="list-item"], [data-slot="menu-item"], [data-slot="autocomplete-item"]) {
+  border-radius: 10px;
+}
+
+[data-slot="modal-backdrop"],
+[data-slot="sheet-backdrop"] {
+  background-color: rgb(20 22 29 / 0.32);
+}
+
+[data-slot="modal"] [data-slot="dialog"] {
+  border: 0;
+  background-color: var(--zen-surface);
+  box-shadow: none;
+}
+
+[data-slot="modal"]:not([data-placement="fullscreen"]) [data-slot="dialog"] {
+  border-radius: 24px;
+}
+
+[data-slot="sheet"] {
+  border: 0;
+  box-shadow: none;
+  background-color: var(--page);
+}
+
+[data-slot="tooltip"],
+[data-slot="tooltip-bubble"] {
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    /* Not a tiny duration: that would put a transition on every element, and inherited
+       colors would lag behind a theme change. */
+    transition: none !important;
+  }
 }
 
 html[style*="padding-right"] {
@@ -58,8 +373,8 @@ select:is(:-webkit-autofill, :autofill):hover,
 select:is(:-webkit-autofill, :autofill):focus {
   color: var(--zen-fg) !important;
   caret-color: var(--zen-fg);
-  box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
-  -webkit-box-shadow: 0 0 0 1000px var(--zen-surface) inset !important;
+  box-shadow: 0 0 0 1000px var(--field) inset !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--field) inset !important;
   -webkit-text-fill-color: var(--zen-fg) !important;
   transition:
     background-color 5000s ease-in-out 0s,
@@ -129,4 +444,9 @@ select:is(:-webkit-autofill, :autofill):focus {
     margin: 0 4px;
     font-size: 12px;
   }
+}
+
+[data-slot="dialog"] > div > :is(h1, h2, h3):first-child {
+  font-size: 24px;
+  letter-spacing: -0.02em;
 }

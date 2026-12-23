@@ -17,23 +17,21 @@ export function ChartTooltip({
         padding="4"
         borderRadius="md"
         style={{
-          backgroundColor: 'rgba(0,0,0,0.8)',
-          borderRadius: '5.25px',
-          color: 'white',
-          gap: '10.5px',
-          padding: '14px',
+          backgroundColor: 'var(--zen-surface-overlay)',
+          borderRadius: 14,
+          boxShadow: 'var(--float-shadow)',
+          gap: 6,
+          padding: '12px 14px',
         }}
       >
         {title && (
-          <Text size="sm" style={{ fontSize: '12.25px', lineHeight: '17.5px' }}>
+          <Text size="sm" color="muted">
             {title}
           </Text>
         )}
         <Row alignItems="center">
           <StatusLight color={color}>
-            <Text size="sm" style={{ fontSize: '12.25px', lineHeight: '17.5px' }}>
-              {value}
-            </Text>
+            <Text size="sm">{value}</Text>
           </StatusLight>
         </Row>
       </Column>

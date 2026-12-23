@@ -4,6 +4,7 @@ import { parseRequest } from '@/lib/request';
 import { badRequest, json, notFound, unauthorized } from '@/lib/response';
 import { canUpdateWebsite } from '@/permissions';
 import {
+  completeExperiment,
   getActiveFlagExperiment,
   getWebsiteExperiment,
   updateExperiment,
@@ -54,6 +55,19 @@ export async function POST(
     if (active && active.id !== experiment.id) {
       return badRequest({ message: 'Another experiment is already active on this flag.' });
     }
+  }
+
+  if (body.status === 'completed') {
+    const variations = experiment.variations as { key: string; value: unknown }[];
+    const completed = await completeExperiment(
+      experiment,
+      changes as Parameters<typeof completeExperiment>[1],
+      variations.find(v => v.key === body.winner),
+    );
+
+    return completed
+      ? json(completed)
+      : badRequest({ message: 'The experiment is already completed.' });
   }
 
   return json(await updateExperiment(experimentId, changes));

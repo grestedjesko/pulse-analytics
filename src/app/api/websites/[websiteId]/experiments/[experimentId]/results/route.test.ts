@@ -169,6 +169,19 @@ test('a stats engine failure is reported as 502 with its message', async () => {
   expect(createSnapshotMock).not.toHaveBeenCalled();
 });
 
+test('a stats engine failure falls back to the last saved snapshot', async () => {
+  allow({ refresh: '1' });
+  latestSnapshotMock.mockResolvedValue({ id: 'snap-1', createdAt: minutesAgo(90) } as any);
+  analyzeMock.mockRejectedValue(new StatsEngineError('Stats engine is unreachable: fetch failed'));
+
+  const response = await GET(request(), { params });
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body.snapshot.id).toBe('snap-1');
+  expect(body.engineError).toBe('Stats engine is unreachable: fetch failed');
+});
+
 test('an unknown experiment is a 404', async () => {
   allow();
   getExperimentMock.mockResolvedValue(null);

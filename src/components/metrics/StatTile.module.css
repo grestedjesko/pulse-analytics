@@ -1,0 +1,65 @@
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--block);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  line-height: 1.4;
+  color: var(--zen-fg-muted);
+}
+
+/* Large figures keep proportional digits: equal-width ones look like a
+   typewriter at this size. */
+.value {
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+/* The one number a page wants read first. */
+.lead {
+  background: var(--zen-primary);
+  color: var(--zen-primary-fg);
+}
+
+.lead .head {
+  color: color-mix(in srgb, var(--zen-primary-fg) 66%, transparent);
+}
+
+@media (max-width: 767px) {
+  .tile {
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .value {
+    font-size: 24px;
+  }
+
+  .lead {
+    grid-column: 1 / -1;
+  }
+
+  .lead .value {
+    font-size: 34px;
+  }
+}

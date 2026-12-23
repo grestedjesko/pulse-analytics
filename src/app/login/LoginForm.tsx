@@ -4,14 +4,11 @@ import {
   FormButtons,
   FormField,
   FormSubmitButton,
-  Heading,
-  Icon,
   PasswordField,
   TextField,
 } from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
 import { useMessages, useUpdateQuery } from '@/components/hooks';
-import { Logo } from '@/components/svg';
 import { setClientAuthToken } from '@/lib/client';
 import { consumeReturnUrl } from '@/lib/return-url';
 import { setUser } from '@/store/app';
@@ -37,16 +34,12 @@ export function LoginForm() {
   };
 
   return (
-    <Column justifyContent="center" alignItems="center" gap="6">
-      <Icon size="lg">
-        <Logo />
-      </Icon>
-      <Heading>umami</Heading>
+    <Column gap="6" width="340px" maxWidth="calc(100vw - 32px)">
+      <h1 style={{ margin: 0, fontSize: 40, fontWeight: 600, letterSpacing: '-0.04em' }}>Pulse</h1>
       <Form
         onSubmit={handleSubmit}
         error={getErrorMessage(error)}
         defaultValues={{ username: '', password: '' }}
-        style={{ minWidth: 300 }}
       >
         <FormField
           label={t(labels.username)}

@@ -1,6 +1,6 @@
 import { useMessages } from './useMessages';
 
-export type FieldGroup = 'url' | 'sources' | 'location' | 'environment' | 'utm' | 'other';
+export type FieldGroup = 'url' | 'environment' | 'utm' | 'other';
 
 export interface Field {
   name: string;
@@ -24,48 +24,6 @@ export function useFields() {
       filterLabel: t(labels.query),
       label: t(labels.query),
       group: 'url',
-    },
-    {
-      name: 'title',
-      filterLabel: t(labels.pageTitle),
-      label: t(labels.pageTitle),
-      group: 'url',
-    },
-    {
-      name: 'referrer',
-      filterLabel: t(labels.referrer),
-      label: t(labels.referrer),
-      group: 'sources',
-    },
-    {
-      name: 'country',
-      filterLabel: t(labels.country),
-      label: t(labels.country),
-      group: 'location',
-    },
-    {
-      name: 'region',
-      filterLabel: t(labels.region),
-      label: t(labels.region),
-      group: 'location',
-    },
-    {
-      name: 'city',
-      filterLabel: t(labels.city),
-      label: t(labels.city),
-      group: 'location',
-    },
-    {
-      name: 'browser',
-      filterLabel: t(labels.browser),
-      label: t(labels.browser),
-      group: 'environment',
-    },
-    {
-      name: 'os',
-      filterLabel: t(labels.os),
-      label: t(labels.os),
-      group: 'environment',
     },
     {
       name: 'device',
@@ -104,12 +62,6 @@ export function useFields() {
       group: 'utm',
     },
     {
-      name: 'hostname',
-      filterLabel: t(labels.hostname),
-      label: t(labels.hostname),
-      group: 'other',
-    },
-    {
       name: 'distinctId',
       filterLabel: t(labels.distinctId),
       label: t(labels.distinctId),
@@ -131,8 +83,6 @@ export function useFields() {
 
   const groupLabels: { key: FieldGroup; label: string }[] = [
     { key: 'url', label: t(labels.url) },
-    { key: 'sources', label: t(labels.sources) },
-    { key: 'location', label: t(labels.location) },
     { key: 'environment', label: t(labels.environment) },
     { key: 'utm', label: t(labels.utm) },
     { key: 'other', label: t(labels.other) },

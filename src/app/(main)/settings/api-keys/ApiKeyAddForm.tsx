@@ -40,7 +40,7 @@ export function ApiKeyAddForm({ onSave, onClose }: { onSave: () => void; onClose
           <AlertTitle>{t(messages.apiKeyCreated)}</AlertTitle>
         </Alert>
         <Row alignItems="center" gap="2">
-          <TextField value={createdKey} isReadOnly style={{ flex: 1, fontFamily: 'monospace' }} />
+          <TextField value={createdKey} isReadOnly style={{ flex: 1 }} />
           <CopyButton value={createdKey} label={t(labels.copy)} />
         </Row>
         <Row justifyContent="flex-end">

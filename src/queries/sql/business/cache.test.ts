@@ -40,3 +40,18 @@ test('a failed load is not cached', async () => {
   await expect(cached('a')).rejects.toThrow('pikme down');
   expect(await cached('a')).toBe('ok');
 });
+
+test('expired ranges are dropped, so the cache does not grow', async () => {
+  let now = 0;
+  const load = vi.fn(async (key: string) => key);
+  const cached = createSerialCache(load, { ttlMs: 1000, clock: () => now });
+
+  await cached('a');
+  now = 1000;
+  await cached('b');
+  // Back in time `a` would still be fresh, had it been kept.
+  now = 500;
+  await cached('a');
+
+  expect(load).toHaveBeenCalledTimes(3);
+});

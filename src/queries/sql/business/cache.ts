@@ -22,6 +22,10 @@ export function createSerialCache<T>(
       const ready = fresh(key);
       if (ready) return ready.value;
       const value = await load(key);
+      // Every picked range is its own key, so drop what has expired.
+      for (const [old, entry] of entries) {
+        if (clock() - entry.at >= ttlMs) entries.delete(old);
+      }
       entries.set(key, { value, at: clock() });
       return value;
     });

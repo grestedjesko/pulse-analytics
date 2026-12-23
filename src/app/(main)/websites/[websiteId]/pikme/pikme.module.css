@@ -1,14 +1,41 @@
-/* Cohort grid: one sequential hue (series-1 of the validated palette), the
-   share of the cohort sets the fill; empty and not-yet-open cells stay blank. */
-.cohorts {
-  --heat: #2a78d6;
-  width: 100%;
-  border-collapse: collapse;
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kpis {
+  display: flex;
+  flex-direction: column;
+}
+
+.note {
+  margin: 10px 0 12px;
+  color: var(--zen-fg-muted);
+}
+
+.section {
+  margin: 40px 0 12px;
+}
+
+.sectionTitle {
+  margin: 0 0 6px;
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+/* Same-width digits only inside tables, so thousands line up down a column. */
+.table td {
   font-variant-numeric: tabular-nums;
 }
 
-:global([data-theme="dark"]) .cohorts {
-  --heat: #3987e5;
+/* Cohort grid: one hue, the share of the cohort sets the fill; empty and
+   not-yet-open cells stay blank. */
+.cohorts {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
 }
 
 .scroll {
@@ -17,80 +44,25 @@
 
 .cohorts th,
 .cohorts td {
-  padding: 6px 8px;
+  min-width: 68px;
+  padding: 9px 10px;
   text-align: right;
   white-space: nowrap;
 }
 
 .cohorts th {
-  font-weight: 600;
-  color: var(--font-color-muted, inherit);
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--zen-fg-muted);
 }
 
 .cohorts th:first-child,
 .cohorts td:first-child {
+  padding-inline-start: 0;
   text-align: left;
 }
 
 .cell {
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--heat) calc(var(--share) * 0.6%), transparent);
-}
-
-/* Same-width digits only inside tables, so thousands line up down a column. */
-.table td {
-  font-variant-numeric: tabular-nums;
-}
-
-.number {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-/* Headline numbers: one row on wide screens, wrapping to two columns. */
-.kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 20px 24px;
-}
-
-.kpi {
-  min-width: 0;
-}
-
-/* Headline figures keep Inter's proportional digits: tabular ones read as
-   monospace at this size. Tables keep tabular digits so columns line up. */
-.figure {
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-}
-
-/* Period buttons: one segmented control instead of the Umami date select. */
-.periods {
-  display: inline-flex;
-  padding: 2px;
-  border: 1px solid var(--zen-border);
-  border-radius: 999px;
-}
-
-.period {
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--zen-fg-muted);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.period:hover {
-  color: var(--zen-fg);
-}
-
-.periodOn {
-  background: var(--zen-surface-sunken);
-  color: var(--zen-fg);
-  font-weight: 600;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--series-1) calc(4% + var(--share) * 0.56%), var(--on-block));
 }

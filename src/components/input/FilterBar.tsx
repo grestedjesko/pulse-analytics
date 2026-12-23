@@ -136,7 +136,8 @@ export function FilterBar({ websiteId }: { websiteId?: string }) {
             <FilterItem
               key={name}
               name={name}
-              label={label}
+              // Saved segments and old links may hold fields that have no label now.
+              label={label ?? type}
               operator={operatorLabels[operator]}
               value={paramValue}
               onRemove={(name: string) => handleCloseFilter(name)}

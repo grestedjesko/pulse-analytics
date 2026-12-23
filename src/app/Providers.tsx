@@ -34,7 +34,8 @@ function MessagesProvider({ children }) {
 
 export function Providers({ children }) {
   return (
-    <ZenProvider>
+    // Light until someone picks the dark theme in the user menu.
+    <ZenProvider colorScheme="light">
       <RouterProvider>
         <MessagesProvider>
           <QueryClientProvider client={client}>

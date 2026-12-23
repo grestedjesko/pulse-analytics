@@ -2,7 +2,13 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { readReplicas } from '@prisma/extension-read-replicas';
 import debug from 'debug';
 import { PrismaClient } from '@/generated/prisma/client';
-import { DATA_TYPE, DEFAULT_PAGE_SIZE, FILTER_COLUMNS, OPERATORS, SESSION_COLUMNS } from './constants';
+import {
+  DATA_TYPE,
+  DEFAULT_PAGE_SIZE,
+  FILTER_COLUMNS,
+  OPERATORS,
+  SESSION_COLUMNS,
+} from './constants';
 import { filtersObjectToArray } from './params';
 import type { Operator, PropertyFilter, QueryFilters, QueryOptions } from './types';
 
@@ -34,7 +40,12 @@ export interface RawQueryClient extends RawQueryExecutor {
 }
 
 function isRawQueryExecutor(value: unknown): value is RawQueryExecutor {
-  return !!value && typeof value === 'object' && '$executeRawUnsafe' in value && '$queryRawUnsafe' in value;
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    '$executeRawUnsafe' in value &&
+    '$queryRawUnsafe' in value
+  );
 }
 
 export function getRawQueryClient(
@@ -303,14 +314,13 @@ function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
   const cohortFilters = Object.fromEntries(
     Object.entries(filters).filter(([key]) => key.startsWith('cohort_')),
   );
-  const {
-    sql: eventPropertyFilterQuery,
-    params: eventPropertyFilterParams,
-  } = getEventPropertyFilterQuery((filters as QueryFilters).eventPropertyFilters, filters.timezone);
-  const {
-    sql: sessionPropertyFilterQuery,
-    params: sessionPropertyFilterParams,
-  } = getSessionPropertyFilterQuery((filters as QueryFilters).sessionPropertyFilters, filters.timezone);
+  const { sql: eventPropertyFilterQuery, params: eventPropertyFilterParams } =
+    getEventPropertyFilterQuery((filters as QueryFilters).eventPropertyFilters, filters.timezone);
+  const { sql: sessionPropertyFilterQuery, params: sessionPropertyFilterParams } =
+    getSessionPropertyFilterQuery(
+      (filters as QueryFilters).sessionPropertyFilters,
+      filters.timezone,
+    );
 
   return {
     joinSessionQuery:
@@ -318,7 +328,11 @@ function parseFilters(filters: Record<string, any>, options?: QueryOptions) {
         ? `inner join session on website_event.session_id = session.session_id and website_event.website_id = session.website_id`
         : '',
     dateQuery: getDateQuery(filters),
-    filterQuery: [getFilterQuery(filters, options), eventPropertyFilterQuery, sessionPropertyFilterQuery]
+    filterQuery: [
+      getFilterQuery(filters, options),
+      eventPropertyFilterQuery,
+      sessionPropertyFilterQuery,
+    ]
       .filter(Boolean)
       .join('\n'),
     queryParams: {
@@ -710,6 +724,20 @@ function getSessionPropertyFilterQuery(
   };
 }
 
+function buildRawQuery(sql: string, data: Record<string, any>) {
+  const params = [];
+
+  const query = sql?.replaceAll(/\{\{\s*(\w+)(::\w+)?\s*}}/g, (...args) => {
+    const [, name, type] = args;
+
+    params.push(data[name]);
+
+    return `$${params.length}${type ?? ''}`;
+  });
+
+  return { query, params };
+}
+
 async function executeRawQuery(
   sql: string,
   data: Record<string, any>,
@@ -721,18 +749,8 @@ async function executeRawQuery(
     log('PARAMETERS:\n', data);
     log('NAME:\n', name);
   }
-  const params = [];
   const schema = getSchema();
-
-  const query = sql?.replaceAll(/\{\{\s*(\w+)(::\w+)?\s*}}/g, (...args) => {
-    const [, name, type] = args;
-
-    const value = data[name];
-
-    params.push(value);
-
-    return `$${params.length}${type ?? ''}`;
-  });
+  const { query, params } = buildRawQuery(sql, data);
 
   const queryClient = getRawQueryClient(client, {
     useReplica: !!process.env.DATABASE_REPLICA_URL,
@@ -752,6 +770,37 @@ async function rawQuery(sql: string, data: Record<string, any>, name?: string): 
 
 async function writeRawQuery(sql: string, data: Record<string, any>, name?: string): Promise<any> {
   return executeRawQuery(sql, data, name, true);
+}
+
+export type RawQuery = (sql: string, data: Record<string, any>) => Promise<any>;
+
+// Several raw queries in one transaction. The server cancels any statement
+// that runs longer than `statementTimeoutMs` (postgres_fdw passes the cancel on
+// to the remote server); `timeoutMs` bounds the whole transaction.
+async function rawTransaction<T>(
+  run: (query: RawQuery) => Promise<T>,
+  { statementTimeoutMs, timeoutMs }: { statementTimeoutMs: number; timeoutMs: number },
+): Promise<T> {
+  const schema = getSchema();
+
+  return transaction<T>(
+    async (tx: any) => {
+      await tx.$executeRawUnsafe(
+        `SET LOCAL statement_timeout = '${Math.trunc(statementTimeoutMs)}'`,
+      );
+
+      if (schema) {
+        await tx.$executeRawUnsafe(`SET LOCAL search_path TO "${schema}"`);
+      }
+
+      return run((sql, data) => {
+        const { query, params } = buildRawQuery(sql, data);
+
+        return tx.$queryRawUnsafe(query, ...params);
+      });
+    },
+    { timeout: timeoutMs, maxWait: 10_000 },
+  );
 }
 
 async function pagedQuery<T>(model: string, criteria: T, filters?: QueryFilters) {
@@ -840,8 +889,9 @@ function getSearchParameters(query: string, filters: Record<string, any>[]) {
   };
 }
 
-function transaction(input: any, options?: any) {
-  return client.$transaction(input, options);
+// The replica extension hides the callback overload of $transaction.
+function transaction<T = any>(input: any, options?: any): Promise<T> {
+  return client.$transaction(input, options) as unknown as Promise<T>;
 }
 
 export function getSchema() {
@@ -929,5 +979,6 @@ export default {
   pagedRawQuery,
   parseFilters,
   rawQuery,
+  rawTransaction,
   writeRawQuery,
 };

@@ -7,7 +7,7 @@ export interface MetricsBarProps extends GridProps {
 
 export function MetricsBar({ children, ...props }: MetricsBarProps) {
   return (
-    <Grid columns="repeat(auto-fit, minmax(160px, 1fr))" gap {...props}>
+    <Grid columns="repeat(auto-fit, minmax(148px, 1fr))" gap="2" {...props}>
       {children}
     </Grid>
   );

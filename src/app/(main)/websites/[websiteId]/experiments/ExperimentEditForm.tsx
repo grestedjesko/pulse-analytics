@@ -7,8 +7,6 @@ import {
   FormFieldArray,
   FormSubmitButton,
   Grid,
-  Icon,
-  Label,
   ListItem,
   NumberField,
   Row,
@@ -18,17 +16,47 @@ import {
   Textarea,
   TextField,
 } from '@umami/react-zen';
+import { type ReactNode, useRef } from 'react';
+import { Panel } from '@/components/common/Panel';
+import { variationColor } from '@/components/experiments/colors';
 import { useExperimentText, useFlagsQuery } from '@/components/experiments/hooks';
 import { useUpdateQuery } from '@/components/hooks';
-import { Plus, X } from '@/components/icons';
 import type { MetricDefinition } from '@/lib/experiments/rules';
 import {
   assignMetricIds,
+  evenShare,
   formatFlagValue,
   formatFunnelSteps,
+  isFullSplit,
   parseFlagValue,
   parseFunnelSteps,
+  slugifyKey,
+  toShares,
+  weightTotal,
 } from '@/lib/experiments/values';
+import styles from './ExperimentEditForm.module.css';
+import { PropertySuggestField, ValueSuggestField } from './SuggestFields';
+
+// Not a uuid, so it cannot clash with a flag id.
+const NEW_FLAG = 'new';
+
+const METRIC_HINTS = {
+  event: 'metricEventHint',
+  path: 'metricPathHint',
+  value: 'metricValueHint',
+  funnel: 'metricFunnelHint',
+} as const;
+
+const emptyMetric = (role: MetricDefinition['role']): MetricFormValue => ({
+  name: '',
+  type: 'event',
+  role,
+  inverse: false,
+  target: '',
+  property: '',
+});
+
+const toWeight = (weight: unknown) => Number(String(weight).replace(',', '.'));
 
 export interface ExperimentRecord {
   id: string;
@@ -98,6 +126,18 @@ function fromMetricForm(metric: MetricFormValue & { id: string }): MetricDefinit
   }
 }
 
+function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+  return (
+    <section className={styles.section}>
+      <div>
+        <h3 className={styles.heading}>{title}</h3>
+        <p className={styles.hint}>{hint}</p>
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export function ExperimentEditForm({
   websiteId,
   experiment,
@@ -114,20 +154,27 @@ export function ExperimentEditForm({
   );
   // Assignment fields are locked once the experiment has started.
   const locked = !!experiment && experiment.status !== 'draft';
+  // The key follows the name until it is typed by hand.
+  const keyEdited = useRef(false);
+
+  const variations = experiment?.variations ?? [
+    { key: 'control', name: text.control, value: 'old', weight: 50 },
+    { key: 'variant', name: 'B', value: 'new', weight: 50 },
+  ];
+  const shares = toShares(variations.map(v => v.weight));
 
   const defaultValues = {
-    flagId: experiment?.flagId ?? '',
+    flagId: experiment?.flagId ?? NEW_FLAG,
     key: experiment?.key ?? '',
     name: experiment?.name ?? '',
     hypothesis: experiment?.hypothesis ?? '',
     coverage: Math.round((experiment?.coverage ?? 1) * 100),
-    variations: (
-      experiment?.variations ?? [
-        { key: 'control', name: text.control, value: 'old', weight: 50 },
-        { key: 'variant', name: 'B', value: 'new', weight: 50 },
-      ]
-    ).map(v => ({ ...v, value: formatFlagValue(v.value) })),
-    metrics: (experiment?.metrics ?? []).map(toMetricForm),
+    variations: variations.map((v, i) => ({
+      ...v,
+      value: formatFlagValue(v.value),
+      weight: shares[i],
+    })),
+    metrics: experiment ? (experiment.metrics ?? []).map(toMetricForm) : [emptyMetric('primary')],
   };
 
   const handleSubmit = async (data: typeof defaultValues) => {
@@ -139,14 +186,14 @@ export function ExperimentEditForm({
 
     if (!locked) {
       Object.assign(payload, {
-        flagId: data.flagId,
+        ...(data.flagId !== NEW_FLAG && { flagId: data.flagId }),
         key: data.key.trim(),
         coverage: Number(data.coverage) / 100,
         variations: data.variations.map(v => ({
           key: v.key.trim(),
           name: v.name,
           value: parseFlagValue(String(v.value)),
-          weight: Number(v.weight),
+          weight: toWeight(v.weight),
         })),
       });
     }
@@ -154,6 +201,7 @@ export function ExperimentEditForm({
     await mutateAsync(payload, {
       onSuccess: () => {
         touch('experiments');
+        touch('flags');
         onClose?.();
       },
     });
@@ -161,203 +209,292 @@ export function ExperimentEditForm({
 
   return (
     <Form onSubmit={handleSubmit} error={error?.message} defaultValues={defaultValues}>
-      {({ watch }) => (
-        <Column gap="4">
-          <Grid columns="1fr 1fr" gap>
-            <FormField name="name" label={text.name} rules={{ required: true }}>
-              <TextField autoFocus={!experiment} />
-            </FormField>
-            <FormField name="key" label={text.key} rules={{ required: true }}>
-              <TextField isReadOnly={locked} placeholder="topup-packages" />
-            </FormField>
-          </Grid>
-          <FormField name="hypothesis" label={text.hypothesis}>
-            <Textarea />
-          </FormField>
-          <Grid columns="1fr 1fr" gap>
-            <FormField name="flagId" label={text.flag} rules={{ required: true }}>
-              <Select isDisabled={locked}>
-                {(flags?.data ?? []).map((flag: { id: string; key: string }) => (
-                  <ListItem key={flag.id} id={flag.id}>
-                    {flag.key}
-                  </ListItem>
-                ))}
-              </Select>
-            </FormField>
-            <FormField name="coverage" label={text.coverage}>
-              {({ field }) => (
-                <NumberField
-                  minValue={1}
-                  maxValue={100}
-                  isDisabled={locked}
-                  value={field.value}
-                  onChange={field.onChange}
-                />
-              )}
-            </FormField>
-          </Grid>
+      {({ watch, setValue }) => {
+        const weights: number[] = watch('variations').map((v: { weight: unknown }) =>
+          toWeight(v.weight),
+        );
+        const badSplit = !locked && !isFullSplit(weights);
+        const setShares = (count: number) => {
+          for (let i = 0; i < count; i++) {
+            setValue(`variations.${i}.weight`, evenShare(count));
+          }
+        };
 
-          <FormFieldArray name="variations">
-            {({ fields, append, remove }) => (
-              <Column gap="2">
-                <Label>{text.variations}</Label>
-                {locked && <Text color="muted">{text.lockedWhileRunning}</Text>}
-                {fields.map((field: { id: string }, index: number) => (
-                  <Grid key={field.id} columns="1fr 1fr 1fr 90px auto" gap="2" alignItems="end">
-                    <FormField name={`variations.${index}.key`} label={text.key}>
-                      <TextField isReadOnly={locked} />
-                    </FormField>
-                    <FormField name={`variations.${index}.name`} label={text.name}>
-                      <TextField isReadOnly={locked} />
-                    </FormField>
-                    <FormField name={`variations.${index}.value`} label={text.value}>
-                      <TextField isReadOnly={locked} />
-                    </FormField>
-                    <FormField name={`variations.${index}.weight`} label={text.weight}>
-                      <TextField isReadOnly={locked} />
-                    </FormField>
-                    <Button
-                      variant="quiet"
-                      isDisabled={locked || fields.length <= 2}
-                      onPress={() => remove(index)}
-                    >
-                      <Icon size="sm">
-                        <X />
-                      </Icon>
-                    </Button>
-                  </Grid>
-                ))}
-                {!locked && (
-                  <Row>
-                    <Button
-                      variant="quiet"
-                      onPress={() =>
-                        append({ key: `v${fields.length + 1}`, name: '', value: '', weight: 50 })
+        return (
+          <div className={styles.sections}>
+            <Section title={text.whatWeTest} hint={text.whatWeTestHint}>
+              <div className={styles.two}>
+                <FormField
+                  name="name"
+                  label={text.name}
+                  rules={{
+                    required: true,
+                    onChange: e => {
+                      if (!experiment && !keyEdited.current) {
+                        setValue('key', slugifyKey(e.target.value));
                       }
-                    >
-                      <Icon size="sm">
-                        <Plus />
-                      </Icon>
-                      <Text>{text.addVariation}</Text>
-                    </Button>
-                  </Row>
-                )}
-              </Column>
-            )}
-          </FormFieldArray>
+                    },
+                  }}
+                >
+                  <TextField autoFocus={!experiment} />
+                </FormField>
+                <FormField
+                  name="key"
+                  label={text.key}
+                  rules={{
+                    required: true,
+                    onChange: e => {
+                      keyEdited.current = !!e.target.value;
+                    },
+                  }}
+                >
+                  <TextField isReadOnly={locked} placeholder="topup-packages" />
+                </FormField>
+              </div>
+              <FormField name="hypothesis" label={text.hypothesis}>
+                <Textarea />
+              </FormField>
+            </Section>
 
-          <FormFieldArray name="metrics">
-            {({ fields, append, remove }) => (
-              <Column gap="2">
-                <Label>{text.metrics}</Label>
-                {fields.map((field: { id: string }, index: number) => {
-                  const type = watch(`metrics.${index}.type`);
-                  return (
-                    <Column key={field.id} gap="2" padding="3" border borderRadius>
-                      <Grid columns="1fr 160px 160px auto" gap="2" alignItems="end">
-                        <FormField
-                          name={`metrics.${index}.name`}
-                          label={text.name}
-                          rules={{ required: true }}
-                        >
-                          <TextField />
-                        </FormField>
-                        <FormField name={`metrics.${index}.type`} label={text.metricType}>
-                          <Select>
-                            <ListItem id="event">{text.metricEvent}</ListItem>
-                            <ListItem id="path">{text.metricPath}</ListItem>
-                            <ListItem id="value">{text.metricValue}</ListItem>
-                            <ListItem id="funnel">{text.metricFunnel}</ListItem>
-                          </Select>
-                        </FormField>
-                        <FormField name={`metrics.${index}.role`} label={text.role}>
-                          <Select>
-                            <ListItem id="primary">{text.primary}</ListItem>
-                            <ListItem id="secondary">{text.secondary}</ListItem>
-                            <ListItem id="guardrail">{text.guardrail}</ListItem>
-                          </Select>
-                        </FormField>
-                        <Button variant="quiet" onPress={() => remove(index)}>
-                          <Icon size="sm">
-                            <X />
-                          </Icon>
-                        </Button>
-                      </Grid>
-                      {type === 'funnel' ? (
-                        <FormField
-                          name={`metrics.${index}.target`}
-                          label={`${text.funnel}: ${text.step}`}
-                          rules={{ required: true }}
-                        >
-                          <Textarea
-                            placeholder={'purchase_modal_opened\n/topup\npayment_completed'}
-                          />
-                        </FormField>
-                      ) : (
-                        <Grid columns={type === 'value' ? '1fr 1fr' : '1fr'} gap="2">
-                          <FormField
-                            name={`metrics.${index}.target`}
-                            label={type === 'path' ? text.metricPath : text.metricEvent}
-                            rules={{ required: true }}
-                          >
+            <Section
+              title={text.whoSees}
+              hint={locked ? text.lockedWhileRunning : text.whoSeesHint}
+            >
+              <div className={styles.two}>
+                <Column gap="1">
+                  <FormField name="flagId" label={text.flag} rules={{ required: true }}>
+                    <Select isDisabled={locked}>
+                      {[
+                        ...(experiment ? [] : [{ id: NEW_FLAG, key: text.newFlagAuto }]),
+                        ...(flags?.data ?? []),
+                      ].map((flag: { id: string; key: string }) => (
+                        <ListItem key={flag.id} id={flag.id}>
+                          {flag.key}
+                        </ListItem>
+                      ))}
+                    </Select>
+                  </FormField>
+                  {watch('flagId') === NEW_FLAG && (
+                    <Text color="muted">{text.newFlagAutoHint}</Text>
+                  )}
+                </Column>
+                <Column gap="1">
+                  <FormField name="coverage" label={text.coverage}>
+                    {({ field }) => (
+                      <NumberField
+                        minValue={1}
+                        maxValue={100}
+                        isDisabled={locked}
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
+                  </FormField>
+                  <Text color="muted">{text.coverageHint}</Text>
+                </Column>
+              </div>
+
+              <FormFieldArray name="variations">
+                {({ fields, append, remove }) => (
+                  <div className={styles.variations}>
+                    <div className={styles.split} aria-hidden>
+                      {weights.map((weight, index) => (
+                        <div
+                          key={index}
+                          style={{
+                            flex: Math.max(weight || 0, 0),
+                            background: variationColor(index),
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <div className={`${styles.variation} ${styles.columns}`} aria-hidden>
+                      <span />
+                      <span>{text.key}</span>
+                      <span>{text.name}</span>
+                      <span>{text.value}</span>
+                      <span>{text.trafficShare}</span>
+                    </div>
+                    {fields.map((field: { id: string }, index: number) => (
+                      <div key={field.id} className={styles.variation}>
+                        <span
+                          className={styles.swatch}
+                          style={{ background: variationColor(index) }}
+                        />
+                        {(
+                          [
+                            ['key', text.key],
+                            ['name', text.name],
+                            ['value', text.value],
+                            ['weight', text.trafficShare],
+                          ] as const
+                        ).map(([name, label]) => (
+                          <FormField key={name} name={`variations.${index}.${name}`}>
                             <TextField
-                              placeholder={type === 'path' ? '/topup' : 'payment_completed'}
+                              isReadOnly={locked}
+                              placeholder={label}
+                              aria-label={`${text.variation} ${index + 1}: ${label}`}
                             />
                           </FormField>
-                          {type === 'value' && (
+                        ))}
+                        {!locked && fields.length > 2 && (
+                          <Button
+                            variant="quiet"
+                            onPress={() => {
+                              remove(index);
+                              setShares(fields.length - 1);
+                            }}
+                          >
+                            <Text color="muted">{text.remove}</Text>
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                    {!locked && (
+                      <Row alignItems="center" gap="2" wrap="wrap">
+                        <Button
+                          onPress={() => {
+                            const count = fields.length + 1;
+                            append({
+                              key: `v${count}`,
+                              name: '',
+                              value: '',
+                              weight: evenShare(count),
+                            });
+                            setShares(count);
+                          }}
+                        >
+                          {text.addVariation}
+                        </Button>
+                        <Button variant="quiet" onPress={() => setShares(fields.length)}>
+                          {text.splitEvenly}
+                        </Button>
+                      </Row>
+                    )}
+                    {badSplit && (
+                      <Text role="alert">
+                        {`${text.weightsMustBe100} ${text.weightsTotal}: ${weightTotal(weights)}%.`}
+                      </Text>
+                    )}
+                  </div>
+                )}
+              </FormFieldArray>
+            </Section>
+
+            <Section title={text.howWeMeasure} hint={text.howWeMeasureHint}>
+              <FormFieldArray name="metrics">
+                {({ fields, append, remove }) => (
+                  <Column gap="2">
+                    {fields.map((field: { id: string }, index: number) => {
+                      const type = watch(`metrics.${index}.type`);
+                      return (
+                        <Panel key={field.id} className={styles.metric}>
+                          <div className={styles.metricHead}>
                             <FormField
-                              name={`metrics.${index}.property`}
-                              label={text.property}
+                              name={`metrics.${index}.name`}
+                              label={text.name}
                               rules={{ required: true }}
                             >
-                              <TextField placeholder="amount" />
+                              <TextField />
                             </FormField>
+                            <FormField name={`metrics.${index}.type`} label={text.metricType}>
+                              <Select>
+                                <ListItem id="event">{text.metricEvent}</ListItem>
+                                <ListItem id="path">{text.metricPath}</ListItem>
+                                <ListItem id="value">{text.metricValue}</ListItem>
+                                <ListItem id="funnel">{text.metricFunnel}</ListItem>
+                              </Select>
+                            </FormField>
+                            <FormField name={`metrics.${index}.role`} label={text.role}>
+                              <Select>
+                                <ListItem id="primary">{text.primary}</ListItem>
+                                <ListItem id="secondary">{text.secondary}</ListItem>
+                                <ListItem id="guardrail">{text.guardrail}</ListItem>
+                              </Select>
+                            </FormField>
+                          </div>
+                          {type === 'funnel' ? (
+                            <FormField
+                              name={`metrics.${index}.target`}
+                              label={`${text.funnel}: ${text.step}`}
+                              rules={{ required: true }}
+                            >
+                              <Textarea
+                                placeholder={'purchase_modal_opened\n/topup\npayment_completed'}
+                              />
+                            </FormField>
+                          ) : (
+                            <Grid columns={type === 'value' ? '1fr 1fr' : '1fr'} gap="2">
+                              <FormField
+                                name={`metrics.${index}.target`}
+                                label={type === 'path' ? text.metricPath : text.metricEvent}
+                                rules={{ required: true }}
+                              >
+                                {({ field: target }) => (
+                                  <ValueSuggestField
+                                    key={type}
+                                    websiteId={websiteId}
+                                    type={type === 'path' ? 'path' : 'event'}
+                                    placeholder={type === 'path' ? '/topup' : 'payment_completed'}
+                                    value={target.value}
+                                    onChange={target.onChange}
+                                  />
+                                )}
+                              </FormField>
+                              {type === 'value' && (
+                                <FormField
+                                  name={`metrics.${index}.property`}
+                                  label={text.property}
+                                  rules={{ required: true }}
+                                >
+                                  <PropertySuggestField
+                                    websiteId={websiteId}
+                                    eventName={watch(`metrics.${index}.target`)}
+                                  />
+                                </FormField>
+                              )}
+                            </Grid>
                           )}
-                        </Grid>
-                      )}
-                      <FormField name={`metrics.${index}.inverse`}>
-                        {({ field: inverse }) => (
-                          <Row alignItems="center" gap="3">
-                            <Switch isSelected={inverse.value} onChange={inverse.onChange} />
-                            <Text>{text.lowerIsBetter}</Text>
-                          </Row>
-                        )}
-                      </FormField>
-                    </Column>
-                  );
-                })}
-                <Row>
-                  <Button
-                    variant="quiet"
-                    onPress={() =>
-                      append({
-                        name: '',
-                        type: 'event',
-                        role: fields.length ? 'secondary' : 'primary',
-                        inverse: false,
-                        target: '',
-                        property: '',
-                      })
-                    }
-                  >
-                    <Icon size="sm">
-                      <Plus />
-                    </Icon>
-                    <Text>{text.addMetric}</Text>
-                  </Button>
-                </Row>
-              </Column>
-            )}
-          </FormFieldArray>
+                          <Text color="muted">
+                            {text[METRIC_HINTS[type as MetricDefinition['type']]]}
+                          </Text>
+                          <div className={styles.metricFoot}>
+                            <FormField name={`metrics.${index}.inverse`}>
+                              {({ field: inverse }) => (
+                                <Row alignItems="center" gap="3">
+                                  <Switch isSelected={inverse.value} onChange={inverse.onChange} />
+                                  <Text>{text.lowerIsBetter}</Text>
+                                </Row>
+                              )}
+                            </FormField>
+                            <Button variant="quiet" onPress={() => remove(index)}>
+                              <Text color="muted">{text.remove}</Text>
+                            </Button>
+                          </div>
+                        </Panel>
+                      );
+                    })}
+                    <Row>
+                      <Button
+                        onPress={() => append(emptyMetric(fields.length ? 'secondary' : 'primary'))}
+                      >
+                        {text.addMetric}
+                      </Button>
+                    </Row>
+                  </Column>
+                )}
+              </FormFieldArray>
+            </Section>
 
-          <FormButtons>
-            <Button onPress={onClose} isDisabled={isPending}>
-              {text.cancel}
-            </Button>
-            <FormSubmitButton isDisabled={isPending}>{text.save}</FormSubmitButton>
-          </FormButtons>
-        </Column>
-      )}
+            <FormButtons>
+              <Button onPress={onClose} isDisabled={isPending}>
+                {text.cancel}
+              </Button>
+              <FormSubmitButton isDisabled={isPending || badSplit}>{text.save}</FormSubmitButton>
+            </FormButtons>
+          </div>
+        );
+      }}
     </Form>
   );
 }

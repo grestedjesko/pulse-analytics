@@ -1,12 +1,12 @@
 'use client';
 import { Column, DataColumn, DataTable, Row, Text } from '@umami/react-zen';
 import { useMemo } from 'react';
-import { Avatar } from '@/components/common/Avatar';
 import { DateDistance } from '@/components/common/DateDistance';
 import { Empty } from '@/components/common/Empty';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Pager } from '@/components/common/Pager';
+import { SessionId } from '@/components/common/SessionId';
 import {
   useEventDataPivotQuery,
   useEventDataPropertiesQuery,
@@ -104,7 +104,7 @@ export function EventDataPivotTable({
               <DataColumn id="session" label={t(labels.session)} width="72px">
                 {(row: any) => (
                   <Link href={updateParams({ session: row.sessionId })}>
-                    <Avatar seed={row.sessionId} size={32} />
+                    <SessionId id={row.sessionId} />
                   </Link>
                 )}
               </DataColumn>
@@ -129,7 +129,7 @@ export function EventDataPivotTable({
                   <DataColumn id="session" label={t(labels.session)} width="72px">
                     {(row: any) => (
                       <Link href={updateParams({ session: row.sessionId })}>
-                        <Avatar seed={row.sessionId} size={32} />
+                        <SessionId id={row.sessionId} />
                       </Link>
                     )}
                   </DataColumn>

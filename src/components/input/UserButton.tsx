@@ -1,46 +1,30 @@
 import {
   Button,
   Column,
-  Icon,
   Menu,
   MenuItem,
   MenuSeparator,
   MenuTrigger,
   Popover,
-  Row,
   SubmenuTrigger,
   Text,
-  Tooltip,
-  TooltipTrigger,
   useTheme,
 } from '@umami/react-zen';
 import { useRouter } from 'next/navigation';
+import { useExperimentText } from '@/components/experiments/hooks';
 import { useConfig, useLocale, useLoginQuery, useMessages, useMobile } from '@/components/hooks';
-import {
-  BookText,
-  ExternalLink,
-  Globe,
-  LifeBuoy,
-  LockKeyhole,
-  LogOut,
-  Moon,
-  Settings,
-  Sun,
-  SunMoon,
-  UserCircle,
-} from '@/components/icons';
 import { DOCS_URL } from '@/lib/constants';
 import { languages } from '@/lib/lang';
 
 export interface UserButtonProps {
-  showText?: boolean;
   onClose?: () => void;
 }
 
-export function UserButton({ showText = true, onClose }: UserButtonProps) {
+export function UserButton({ onClose }: UserButtonProps) {
   const { user } = useLoginQuery();
   const { cloudMode } = useConfig();
   const { t, labels } = useMessages();
+  const text = useExperimentText();
   const { locale, saveLocale } = useLocale();
   const { theme, setTheme } = useTheme();
   const { isMobile } = useMobile();
@@ -82,22 +66,18 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
       id: 'docs',
       label: t(labels.documentation),
       path: DOCS_URL,
-      icon: <BookText />,
       target: '_blank',
-      external: true,
     },
     cloudMode && {
       id: 'support',
       label: t(labels.support),
       path: getUrl('/settings/support'),
-      icon: <LifeBuoy />,
     },
     !cloudMode &&
       user.isAdmin && {
         id: 'admin',
         label: t(labels.admin),
         path: '/admin',
-        icon: <LockKeyhole />,
       },
     {
       id: 'separator',
@@ -107,38 +87,17 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
       id: 'logout',
       label: t(labels.logout),
       path: getUrl('/logout'),
-      icon: <LogOut />,
     },
   ].filter(Boolean);
 
   const trigger = (
     <Button
-      variant="zero"
-      aria-label={showText ? undefined : user.username}
-      style={{
-        display: 'flex',
-        padding: 0,
-        width: '100%',
-        flexGrow: 1,
-        justifyContent: 'flex-start',
-      }}
+      variant="quiet"
+      style={{ width: '100%', height: 40, justifyContent: 'flex-start', paddingInline: 12 }}
     >
-      <Row
-        alignItems="center"
-        flexGrow={1}
-        width="100%"
-        hover={{ backgroundColor: 'surface-sunken' }}
-        borderRadius
-        minHeight="40px"
-        style={{ textWrap: 'nowrap', overflow: 'hidden' }}
-      >
-        <Row alignItems="center" gap padding>
-          <Icon>
-            <UserCircle />
-          </Icon>
-          {showText && <Text>{user.username}</Text>}
-        </Row>
-      </Row>
+      <Text size="base" truncate>
+        {user.username}
+      </Text>
     </Button>
   );
 
@@ -149,21 +108,11 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
         <Column minWidth="200px">
           <Menu>
             <MenuItem id="settings" onAction={() => handleNavigate(getUrl('/settings'))}>
-              <Row alignItems="center" gap>
-                <Icon>
-                  <Settings />
-                </Icon>
-                <Text>{t(labels.settings)}</Text>
-              </Row>
+              <Text>{t(labels.settings)}</Text>
             </MenuItem>
             <SubmenuTrigger>
               <MenuItem id="language" showSubMenuIcon>
-                <Row alignItems="center" gap>
-                  <Icon>
-                    <Globe />
-                  </Icon>
-                  <Text>{t(labels.language)}</Text>
-                </Row>
+                <Text>{t(labels.language)}</Text>
               </MenuItem>
               <Popover
                 side={isMobile ? 'bottom' : 'right'}
@@ -185,12 +134,7 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
             </SubmenuTrigger>
             <SubmenuTrigger>
               <MenuItem id="theme" showSubMenuIcon>
-                <Row alignItems="center" gap>
-                  <Icon>
-                    <SunMoon />
-                  </Icon>
-                  <Text>{t(labels.theme)}</Text>
-                </Row>
+                <Text>{t(labels.theme)}</Text>
               </MenuItem>
               <Popover
                 side={isMobile ? 'bottom' : 'right'}
@@ -199,36 +143,22 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
               >
                 <Menu selectionMode="single" selectedKeys={new Set([theme])}>
                   <MenuItem id="light" onAction={() => handleSelectTheme('light')}>
-                    <Icon>
-                      <Sun />
-                    </Icon>
-                    <Text weight={theme === 'light' ? 'bold' : undefined}>Light</Text>
+                    <Text weight={theme === 'light' ? 'bold' : undefined}>{text.themeLight}</Text>
                   </MenuItem>
                   <MenuItem id="dark" onAction={() => handleSelectTheme('dark')}>
-                    <Icon>
-                      <Moon />
-                    </Icon>
-                    <Text weight={theme === 'dark' ? 'bold' : undefined}>Dark</Text>
+                    <Text weight={theme === 'dark' ? 'bold' : undefined}>{text.themeDark}</Text>
                   </MenuItem>
                 </Menu>
               </Popover>
             </SubmenuTrigger>
-            {items.map(({ id, path, label, icon, separator, target, external }: any) => {
+            {items.map(({ id, path, label, separator, target }: any) => {
               if (separator) {
                 return <MenuSeparator key={id} />;
               }
 
               return (
                 <MenuItem key={id} id={id} onAction={() => handleNavigate(path, target)}>
-                  <Row alignItems="center" gap>
-                    <Icon>{icon}</Icon>
-                    <Text>{label}</Text>
-                    {external && (
-                      <Icon color="muted" size="sm">
-                        <ExternalLink />
-                      </Icon>
-                    )}
-                  </Row>
+                  <Text>{label}</Text>
                 </MenuItem>
               );
             })}
@@ -238,14 +168,5 @@ export function UserButton({ showText = true, onClose }: UserButtonProps) {
     </MenuTrigger>
   );
 
-  if (showText) {
-    return <div style={{ width: '100%' }}>{menu}</div>;
-  }
-
-  return (
-    <TooltipTrigger delay={0}>
-      <div style={{ width: '100%' }}>{menu}</div>
-      <Tooltip placement="right">{user.username}</Tooltip>
-    </TooltipTrigger>
-  );
+  return <div style={{ width: '100%' }}>{menu}</div>;
 }

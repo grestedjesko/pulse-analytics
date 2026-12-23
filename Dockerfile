@@ -38,11 +38,18 @@ ARG BASE_PATH
 ENV BASE_PATH=$BASE_PATH
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV DATABASE_URL="postgresql://user:pass@localhost:5432/dummy"
+# Dependencies come from the deps stage; pnpm must not try to reinstall them.
+ENV pnpm_config_verify_deps_before_run=false
+
+# NEXT_PUBLIC_* values are inlined by next build.
+ARG NEXT_PUBLIC_CURRENCY_SYMBOL
+ENV NEXT_PUBLIC_CURRENCY_SYMBOL=$NEXT_PUBLIC_CURRENCY_SYMBOL
 
 ARG SKIP_BUILD_GEO
 ENV SKIP_BUILD_GEO=$SKIP_BUILD_GEO
 
-RUN pnpm build:docker
+ARG BUILD_MAX_OLD_SPACE_SIZE=2048
+RUN NODE_OPTIONS="--max-old-space-size=${BUILD_MAX_OLD_SPACE_SIZE}" pnpm build:docker
 
 # Production image, copy all the files and run next
 FROM node:${NODE_IMAGE_VERSION} AS runner
@@ -71,7 +78,7 @@ RUN echo {} > package.json
 RUN printf "allowBuilds:\n  '@prisma/engines': true\n  prisma: false\nverifyDepsBeforeRun: false\n" > pnpm-workspace.yaml
 
 # Script dependencies
-RUN pnpm add npm-run-all dotenv chalk semver \
+RUN pnpm add dotenv@17.4.2 chalk@5.6.2 \
     prisma@${PRISMA_VERSION} \
     @prisma/client@${PRISMA_VERSION} \
     @prisma/adapter-pg@${PRISMA_VERSION}
@@ -86,7 +93,7 @@ RUN ls node_modules/.pnpm/@prisma+engines@${PRISMA_VERSION}/node_modules/@prisma
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./prisma.config.ts
-COPY --from=builder /app/scripts ./scripts
+COPY --from=builder /app/scripts/start-docker.sh /app/scripts/check-db.js /app/scripts/update-tracker.js ./scripts/
 COPY --from=builder /app/generated ./generated
 
 # Automatically leverage output traces to reduce image size

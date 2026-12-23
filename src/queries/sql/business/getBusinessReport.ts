@@ -1,4 +1,4 @@
-import prisma from '@/lib/prisma';
+import prisma, { type RawQuery } from '@/lib/prisma';
 import { assertTimezone } from '../people/person';
 import { OTHER_KEY } from './constants';
 
@@ -97,6 +97,11 @@ export interface BusinessParams {
 
 export const PIKME_SCHEMA = 'pikme';
 
+// A single slow query is cancelled, here and on the app database, instead of
+// hanging the page; the whole report has its own ceiling.
+const STATEMENT_TIMEOUT_MS = 8_000;
+const REPORT_TIMEOUT_MS = 60_000;
+
 // Same fallback as Pulse when the price list has no base/stars pair.
 const FALLBACK_STARS_RATE = 1.3;
 const TOP_MODELS = 20;
@@ -125,8 +130,8 @@ export async function isBusinessConnected(schema = PIKME_SCHEMA): Promise<boolea
   return Boolean(rows[0]?.connected);
 }
 
-async function getStarsRate(s: string): Promise<number> {
-  const rows = await prisma.rawQuery(
+async function getStarsRate(query: RawQuery, s: string): Promise<number> {
+  const rows = await query(
     `select price_rub::float8 / price_stars::float8 as rate
     from ${s}.packets
     where is_visible and price_stars > 0 and price_rub > 0
@@ -146,6 +151,7 @@ const starsAmount = (rate: string) =>
   `case when upper(coalesce(p.currency, '')) = 'XTR' then p.amount * ${rate} else 0 end`;
 
 async function getDaily(
+  query: RawQuery,
   s: string,
   params: Required<Omit<BusinessParams, 'schema' | 'cohortWeeks' | 'cohortDepth'>>,
   starsRate: number,
@@ -155,7 +161,7 @@ async function getDaily(
   const day = (column: string) => `(${column} at time zone {{timezone}})::date`;
 
   const days: string[] = (
-    await prisma.rawQuery(
+    await query(
       `select to_char(d, 'YYYY-MM-DD') as day
       from generate_series(${day('{{startDate::timestamptz}}')}, ${day('{{endDate::timestamptz}}')}, interval '1 day') d`,
       data,
@@ -164,7 +170,7 @@ async function getDaily(
 
   const byDay = async (sql: string) => {
     const map = new Map<string, any>();
-    for (const row of await prisma.rawQuery(sql, data)) {
+    for (const row of await query(sql, data)) {
       map.set(row.day, row);
     }
     return map;
@@ -277,9 +283,13 @@ async function getDaily(
   }));
 }
 
-async function getTotals(s: string, data: Record<string, any>): Promise<BusinessTotals> {
+async function getTotals(
+  query: RawQuery,
+  s: string,
+  data: Record<string, any>,
+): Promise<BusinessTotals> {
   const rate = '{{starsRate::float8}}';
-  const [money_] = await prisma.rawQuery(
+  const [money_] = await query(
     `with firsts as (
       select p.user_id, min(p.paid_at) as first_at
       from ${s}.payments p
@@ -298,14 +308,14 @@ async function getTotals(s: string, data: Record<string, any>): Promise<Business
       and p.paid_at >= {{startDate::timestamptz}} and p.paid_at <= {{endDate::timestamptz}}`,
     data,
   );
-  const [people] = await prisma.rawQuery(
+  const [people] = await query(
     `select count(*) as registrations
     from ${s}.users u
     where not u.is_bot
       and u.created_at >= {{startDate::timestamptz}} and u.created_at <= {{endDate::timestamptz}}`,
     data,
   );
-  const [gens] = await prisma.rawQuery(
+  const [gens] = await query(
     `select count(*) filter (where g.status = 'COMPLETED') as completed,
       count(*) filter (where g.status = 'FAILED') as failed,
       count(distinct g.user_id) as active,
@@ -316,14 +326,14 @@ async function getTotals(s: string, data: Record<string, any>): Promise<Business
       and g.created_at >= {{startDate::timestamptz}} and g.created_at <= {{endDate::timestamptz}}`,
     data,
   );
-  const [spend] = await prisma.rawQuery(
+  const [spend] = await query(
     `select sum(cost_usd) as cost
     from ${s}.ad_spend_daily
     where spend_date >= ({{startDate::timestamptz}} at time zone {{timezone}})::date
       and spend_date <= ({{endDate::timestamptz}} at time zone {{timezone}})::date`,
     data,
   );
-  const [subs] = await prisma.rawQuery(
+  const [subs] = await query(
     `select count(*) as active
     from ${s}.subscriptions sb
     join ${s}.users u on u.id = sb.user_id
@@ -348,14 +358,14 @@ async function getTotals(s: string, data: Record<string, any>): Promise<Business
   };
 }
 
-async function getBreakdowns(s: string, data: Record<string, any>) {
+async function getBreakdowns(query: RawQuery, s: string, data: Record<string, any>) {
   const rate = '{{starsRate::float8}}';
   const paidInRange = `p.status = 'SUCCEEDED' and not u.is_bot
     and p.paid_at >= {{startDate::timestamptz}} and p.paid_at <= {{endDate::timestamptz}}`;
   const generatedInRange = `not u.is_bot and not g.is_deleted
     and g.created_at >= {{startDate::timestamptz}} and g.created_at <= {{endDate::timestamptz}}`;
 
-  const products = await prisma.rawQuery(
+  const products = await query(
     `select case
         when p.subscription_plan_id is not null then 'subscription'
         when pk.packet_type in ('trial', 'topup') then pk.packet_type
@@ -372,7 +382,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
     data,
   );
 
-  const methods = await prisma.rawQuery(
+  const methods = await query(
     `select p.method, sum(${baseAmount(rate)}) as revenue, count(*) as payments
     from ${s}.payments p
     join ${s}.users u on u.id = p.user_id
@@ -383,7 +393,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
   );
 
   const generation = (column: string, limit = '') =>
-    prisma.rawQuery(
+    query(
       `select ${column} as key,
         count(*) filter (where g.status = 'COMPLETED') as completed,
         count(*) filter (where g.status = 'FAILED') as failed,
@@ -401,7 +411,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
 
   // People who registered in the range, by acquisition label: their payments in
   // the range, next to the ad spend on that label.
-  const sources = await prisma.rawQuery(
+  const sources = await query(
     `with cohort as (
       select u.id, u.acquisition_source_param as source
       from ${s}.users u
@@ -507,13 +517,14 @@ function cohortGrid(
 // 7-day periods from the exact first payment, and a cell opens only when that
 // period has passed for every payer of the cohort.
 async function getCohorts(
+  query: RawQuery,
   s: string,
   data: Record<string, any>,
   now: Date,
   weeks: number,
   depth: number,
 ) {
-  const [{ today }] = await prisma.rawQuery(
+  const [{ today }] = await query(
     `select to_char(({{now::timestamptz}} at time zone {{timezone}})::date, 'YYYY-MM-DD') as today`,
     data,
   );
@@ -528,7 +539,7 @@ async function getCohorts(
 
   // Registration cohorts.
   const regSizes = new Map<number, number>();
-  for (const row of await prisma.rawQuery(
+  for (const row of await query(
     `select to_char(${local('u.created_at')}::date, 'YYYY-MM-DD') as day, count(*) as count
     from ${s}.users u
     where not u.is_bot and u.created_at >= ${windowStartAt} and u.created_at <= {{now::timestamptz}}
@@ -540,7 +551,7 @@ async function getCohorts(
   }
 
   const regReturned = new Map<string, number>();
-  for (const row of await prisma.rawQuery(
+  for (const row of await query(
     `with reg as (
       select u.id, ${local('u.created_at')}::date as day
       from ${s}.users u
@@ -579,7 +590,7 @@ async function getCohorts(
   const anchors = new Map<string, { index: number; anchor: Date }>();
   const paySizes = new Map<number, number>();
   const latestAnchor = new Map<number, Date>();
-  for (const row of await prisma.rawQuery(
+  for (const row of await query(
     `select p.user_id, min(p.paid_at) as anchor,
       to_char((min(p.paid_at) at time zone {{timezone}})::date, 'YYYY-MM-DD') as day
     from ${s}.payments p
@@ -600,7 +611,7 @@ async function getCohorts(
 
   const payReturned = new Map<string, Set<string>>();
   if (anchors.size) {
-    for (const row of await prisma.rawQuery(
+    for (const row of await query(
       `select g.user_id, g.created_at
       from ${s}.generations g
       where not g.is_deleted and g.created_at >= ${windowStartAt} and g.created_at < {{now::timestamptz}}
@@ -656,10 +667,10 @@ export function stack(days: string[], rows: any[]): StackSeries[] {
   return series;
 }
 
-async function getStacks(s: string, data: Record<string, any>, days: string[]) {
+async function getStacks(query: RawQuery, s: string, data: Record<string, any>, days: string[]) {
   const day = (column: string) =>
     `to_char((${column} at time zone {{timezone}})::date, 'YYYY-MM-DD')`;
-  const sources = await prisma.rawQuery(
+  const sources = await query(
     `select ${day('u.created_at')} as day, u.acquisition_source_param as key, count(*) as count
     from ${s}.users u
     where not u.is_bot
@@ -667,7 +678,7 @@ async function getStacks(s: string, data: Record<string, any>, days: string[]) {
     group by 1, 2`,
     data,
   );
-  const models = await prisma.rawQuery(
+  const models = await query(
     `select ${day('g.created_at')} as day, g.model_id as key, count(*) as count
     from ${s}.generations g
     join ${s}.users u on u.id = g.user_id
@@ -693,18 +704,24 @@ export async function getBusinessReport({
 
   // Queries run one after another on purpose: the PIKME role allows only a
   // few connections, and each foreign scan may hold one.
-  const starsRate = await getStarsRate(s);
-  const data = { startDate, endDate, timezone, now, starsRate };
+  return prisma.rawTransaction(
+    async query => {
+      const starsRate = await getStarsRate(query, s);
+      const data = { startDate, endDate, timezone, now, starsRate };
 
-  const daily = await getDaily(s, { startDate, endDate, timezone, now }, starsRate);
-  const totals = await getTotals(s, data);
-  const breakdowns = await getBreakdowns(s, data);
-  const cohorts = await getCohorts(s, data, now, cohortWeeks, cohortDepth);
-  const stacks = await getStacks(
-    s,
-    data,
-    daily.map(row => row.day),
+      const daily = await getDaily(query, s, { startDate, endDate, timezone, now }, starsRate);
+      const totals = await getTotals(query, s, data);
+      const breakdowns = await getBreakdowns(query, s, data);
+      const cohorts = await getCohorts(query, s, data, now, cohortWeeks, cohortDepth);
+      const stacks = await getStacks(
+        query,
+        s,
+        data,
+        daily.map(row => row.day),
+      );
+
+      return { starsRate, totals, daily, ...breakdowns, cohorts, stacks };
+    },
+    { statementTimeoutMs: STATEMENT_TIMEOUT_MS, timeoutMs: REPORT_TIMEOUT_MS },
   );
-
-  return { starsRate, totals, daily, ...breakdowns, cohorts, stacks };
 }

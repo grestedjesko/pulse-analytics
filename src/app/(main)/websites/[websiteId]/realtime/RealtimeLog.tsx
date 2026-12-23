@@ -1,47 +1,30 @@
-import { Column, Heading, Row, SearchField, Text } from '@umami/react-zen';
+import { Column, Row, SearchField } from '@umami/react-zen';
 import { useMemo, useState } from 'react';
 import { List, type RowComponentProps } from 'react-window';
 import { SessionModal } from '@/app/(main)/websites/[websiteId]/sessions/SessionModal';
-import { Avatar } from '@/components/common/Avatar';
 import { Empty } from '@/components/common/Empty';
-import { IconLabel } from '@/components/common/IconLabel';
 import Link from '@/components/common/Link';
-import {
-  useCountryNames,
-  useLocale,
-  useMessages,
-  useMobile,
-  useNavigation,
-  useTimezone,
-  useWebsite,
-} from '@/components/hooks';
+import panel from '@/components/common/Panel.module.css';
+import { useExperimentText } from '@/components/experiments/hooks';
+import { useMessages, useMobile, useNavigation, useTimezone, useWebsite } from '@/components/hooks';
 import { useFormat } from '@/components/hooks/useFormat';
-import { Eye, User } from '@/components/icons';
 import { FilterButtons } from '@/components/input/FilterButtons';
-import { Lightning } from '@/components/svg';
-import { BROWSERS, OS_NAMES } from '@/lib/constants';
+import styles from './RealtimeLog.module.css';
 
 const TYPE_ALL = 'all';
 const TYPE_PAGEVIEW = 'pageview';
 const TYPE_SESSION = 'session';
 const TYPE_EVENT = 'event';
 const MAX_LIST_HEIGHT = 500;
-const ROW_HEIGHT = 50;
-
-const icons = {
-  [TYPE_PAGEVIEW]: <Eye />,
-  [TYPE_SESSION]: <User />,
-  [TYPE_EVENT]: <Lightning />,
-};
+const ROW_HEIGHT = 44;
 
 export function RealtimeLog({ data }: { data: any }) {
   const website = useWebsite();
   const [search, setSearch] = useState('');
   const { t, labels, messages } = useMessages();
   const { formatValue } = useFormat();
-  const { locale } = useLocale();
+  const text = useExperimentText();
   const { formatTimezoneDate } = useTimezone();
-  const { countryNames } = useCountryNames(locale);
   const [filter, setFilter] = useState(TYPE_ALL);
   const { updateParams } = useNavigation();
   const { isPhone } = useMobile();
@@ -67,78 +50,46 @@ export function RealtimeLog({ data }: { data: any }) {
 
   const getTime = ({ createdAt, firstAt }) => formatTimezoneDate(firstAt || createdAt, 'pp');
 
-  const getIcon = ({ __type }) => icons[__type];
+  const kinds = {
+    [TYPE_PAGEVIEW]: t(labels.view),
+    [TYPE_SESSION]: t(labels.session),
+    [TYPE_EVENT]: t(labels.event),
+  };
 
   const getDetail = (log: {
     __type: string;
     eventName: string;
     urlPath: string;
-    browser: string;
-    os: string;
-    country: string;
     device: string;
-    hostname: string;
   }) => {
-    const { __type, eventName, urlPath, browser, os, country, device, hostname } = log;
+    const { __type, eventName, urlPath, device } = log;
 
     if (__type === TYPE_EVENT) {
       return t.rich(messages.eventLog, {
         event: eventName || t(labels.unknown),
         url: urlPath,
         b: chunks => <b>{chunks}</b>,
-        a: chunks => (
-          <a
-            href={`//${hostname}${urlPath}`}
-            style={{ fontWeight: 'bold' }}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {chunks}
-          </a>
-        ),
+        a: chunks => <b>{chunks}</b>,
       });
     }
 
     if (__type === TYPE_PAGEVIEW) {
-      return (
-        <a
-          href={`//${hostname}${urlPath}`}
-          style={{ fontWeight: 'bold' }}
-          target="_blank"
-          rel="noreferrer noopener"
-        >
-          {urlPath}
-        </a>
-      );
+      return <b>{urlPath}</b>;
     }
 
     if (__type === TYPE_SESSION) {
-      return t.rich(messages.visitorLog, {
-        country: countryNames[country] || t(labels.unknown),
-        browser: BROWSERS[browser],
-        os: OS_NAMES[os] || os,
-        device: t(labels[device] || labels.unknown),
-        b: chunks => <b>{chunks}</b>,
-      });
+      return t(labels[device] || labels.unknown);
     }
   };
 
   const TableRow = ({ index, style, logs }: RowComponentProps<{ logs: any[] }>) => {
     const row = logs[index];
     return (
-      <Row alignItems="center" style={{ ...style, minWidth: 0 }} gap>
-        <Row minWidth="30px">
-          <Link href={updateParams({ session: row.sessionId })}>
-            <Avatar seed={row.sessionId} size={32} />
-          </Link>
-        </Row>
-        <Row minWidth="100px">
-          <Text wrap="nowrap">{getTime(row)}</Text>
-        </Row>
-        <IconLabel icon={getIcon(row)} style={{ minWidth: 0, flex: 1 }}>
-          <Text truncate>{getDetail(row)}</Text>
-        </IconLabel>
-      </Row>
+      <Link href={updateParams({ session: row.sessionId })} className={styles.row} style={style}>
+        <span className={styles.muted}>{getTime(row)}</span>
+        <span className={`${styles.muted} ${styles.kind}`}>{kinds[row.__type]}</span>
+        <span className={styles.detail}>{getDetail(row)}</span>
+      </Link>
     );
   };
 
@@ -150,15 +101,8 @@ export function RealtimeLog({ data }: { data: any }) {
     let logs = data.events;
 
     if (search) {
-      logs = logs.filter(({ eventName, urlPath, browser, os, country, device }) => {
-        return [
-          eventName,
-          urlPath,
-          os,
-          formatValue(browser, 'browser'),
-          formatValue(country, 'country'),
-          formatValue(device, 'device'),
-        ]
+      logs = logs.filter(({ eventName, urlPath, device }) => {
+        return [eventName, urlPath, formatValue(device, 'device')]
           .filter(n => n)
           .map(n => n.toLowerCase())
           .join('')
@@ -177,7 +121,7 @@ export function RealtimeLog({ data }: { data: any }) {
 
   return (
     <Column gap="3">
-      <Heading size="base">{t(labels.activity)}</Heading>
+      <h2 className={panel.title}>{text.liveEvents}</h2>
       {isPhone ? (
         <>
           <Row marginBottom="1">
@@ -205,7 +149,9 @@ export function RealtimeLog({ data }: { data: any }) {
       )}
 
       <Column gap="3">
-        {logs?.length === 0 && <Empty />}
+        {logs.length === 0 && (
+          <Empty message={data.events.length ? undefined : text.noLiveEvents} />
+        )}
         {logs.length > 0 && (
           <List
             rowComponent={TableRow}

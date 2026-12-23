@@ -1,4 +1,4 @@
-import { colord } from 'colord';
+import { useTheme } from '@umami/react-zen';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart, type BarChartProps } from '@/components/charts/BarChart';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
@@ -9,7 +9,7 @@ import {
   useWebsiteEventsSeriesQuery,
 } from '@/components/hooks';
 import { renderDateLabels } from '@/lib/charts';
-import { hex6 } from '@/lib/colors';
+import { getThemeColors } from '@/lib/colors';
 import { CHART_COLORS } from '@/lib/constants';
 import { generateTimeSeries } from '@/lib/date';
 
@@ -24,6 +24,8 @@ export function EventsChart({ websiteId, focusLabel, limit }: EventsChartProps) 
   const {
     dateRange: { startDate, endDate, unit },
   } = useDateRange({ timezone: timezone });
+  const { theme } = useTheme();
+  const { colors } = useMemo(() => getThemeColors(theme), [theme]);
   const { locale, dateLocale } = useLocale();
   const { data, isLoading, error } = useWebsiteEventsSeriesQuery(websiteId, { limit });
   const [label, setLabel] = useState<string>(focusLabel);
@@ -62,42 +64,31 @@ export function EventsChart({ websiteId, focusLabel, limit }: EventsChartProps) 
         ],
       };
     } else {
-      const colorByKey: Record<string, string> = {};
-      const used = new Set<string>();
-      const hashOf = Object.fromEntries(
-        Object.keys(map).map(key => [key, parseInt(hex6(key), 16)]),
+      // By name, so an event keeps its color when the period or the order changes.
+      const colorByKey = Object.fromEntries(
+        Object.keys(map)
+          .sort()
+          .map((key, index) => [key, CHART_COLORS[index % CHART_COLORS.length]]),
       );
-      const orderedKeys = [...Object.keys(map)].sort((a, b) => hashOf[a] - hashOf[b]);
-      for (const key of orderedKeys) {
-        const start = (hashOf[key] >>> 4) % CHART_COLORS.length;
-        let chosen = CHART_COLORS[start];
-        for (let i = 0; i < CHART_COLORS.length; i++) {
-          const candidate = CHART_COLORS[(start + i) % CHART_COLORS.length];
-          if (!used.has(candidate)) {
-            chosen = candidate;
-            break;
-          }
-        }
-        used.add(chosen);
-        colorByKey[key] = chosen;
-      }
 
       return {
         datasets: Object.keys(map).map(key => {
-          const color = colord(colorByKey[key]);
           return {
             label: key,
             data: generateTimeSeries(map[key], startDate, endDate, unit, dateLocale),
             lineTension: 0,
-            backgroundColor: color.alpha(0.6).toRgbString(),
-            borderColor: color.alpha(0.7).toRgbString(),
-            borderWidth: 1,
+            backgroundColor: colorByKey[key],
+            borderColor: colors.theme.fill,
+            borderWidth: { top: 2 },
+            borderRadius: 3,
+            maxBarThickness: 16,
+            categoryPercentage: 0.7,
           };
         }),
         focusLabel,
       };
     }
-  }, [data, startDate, endDate, unit, focusLabel]);
+  }, [data, startDate, endDate, unit, focusLabel, colors]);
 
   useEffect(() => {
     if (label !== focusLabel) {
@@ -108,7 +99,7 @@ export function EventsChart({ websiteId, focusLabel, limit }: EventsChartProps) 
   const renderXLabel = useCallback(renderDateLabels(unit, locale), [unit, locale]);
 
   return (
-    <LoadingPanel isLoading={isLoading} error={error} minHeight="400px">
+    <LoadingPanel isLoading={isLoading} error={error} minHeight="320px">
       {chartData && (
         <BarChart
           chartData={chartData}
@@ -117,7 +108,7 @@ export function EventsChart({ websiteId, focusLabel, limit }: EventsChartProps) 
           unit={unit}
           stacked={true}
           renderXLabel={renderXLabel}
-          height="400px"
+          height="320px"
           hiddenLabels={hiddenLabels}
           onLegendClick={handleLegendClick}
         />
