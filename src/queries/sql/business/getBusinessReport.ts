@@ -1,5 +1,8 @@
 import prisma from '@/lib/prisma';
 import { assertTimezone } from '../people/person';
+import { OTHER_KEY } from './constants';
+
+export { OTHER_KEY };
 
 // Business tab: PIKME money, people and generations, read from the PIKME
 // database through postgres_fdw (foreign schema `pikme` = PIKME's read-only
@@ -7,7 +10,7 @@ import { assertTimezone } from '../people/person';
 // (backend/adapters/db/pulse_adapter.py), so the numbers can be reconciled:
 //   - service bots are dropped (users.is_bot);
 //   - revenue is SUCCEEDED payments by paid_at; Telegram stars (XTR) are
-//     converted at the median rub/stars ratio of the visible price list;
+//     converted at the median base/stars ratio of the visible price list;
 //   - activity is any non-deleted generation; churn is subscriptions that
 //     EXPIRED that day against those alive at the start of the day.
 //
@@ -21,6 +24,7 @@ import { assertTimezone } from '../people/person';
 export interface BusinessDay {
   day: string;
   revenue: number;
+  newRevenue: number;
   starsRevenue: number;
   payments: number;
   repeatPayments: number;
@@ -31,6 +35,14 @@ export interface BusinessDay {
   payingActiveUsers: number;
   churnedSubscriptions: number;
   subscriptionsAtStart: number;
+  newSubscriptions: number;
+}
+
+// One stacked series over the report days; key null is "no label" for sources
+// and OTHER_KEY folds everything past the top ones.
+export interface StackSeries {
+  key: string | null;
+  values: number[];
 }
 
 export interface BusinessTotals {
@@ -70,6 +82,7 @@ export interface BusinessReport {
     adSpendUsd: number;
   }[];
   cohorts: { depth: number; registration: CohortRow[]; paying: CohortRow[] };
+  stacks: { sources: StackSeries[]; models: StackSeries[] };
 }
 
 export interface BusinessParams {
@@ -84,7 +97,7 @@ export interface BusinessParams {
 
 export const PIKME_SCHEMA = 'pikme';
 
-// Same fallback as Pulse when the price list has no rub/stars pair.
+// Same fallback as Pulse when the price list has no base/stars pair.
 const FALLBACK_STARS_RATE = 1.3;
 const TOP_MODELS = 20;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
@@ -126,11 +139,11 @@ async function getStarsRate(s: string): Promise<number> {
   return rates.length % 2 ? rates[middle] : (rates[middle - 1] + rates[middle]) / 2;
 }
 
-// Revenue in rubles: stars are converted, and the stars share is kept apart.
-const rubles = (rate: string) =>
-  `case when upper(coalesce(p.currency, 'RUB')) = 'XTR' then p.amount * ${rate} else p.amount end`;
-const starsRubles = (rate: string) =>
-  `case when upper(coalesce(p.currency, 'RUB')) = 'XTR' then p.amount * ${rate} else 0 end`;
+// Revenue in base currency: stars are converted, and the stars share is kept apart.
+const baseAmount = (rate: string) =>
+  `case when upper(coalesce(p.currency, '')) = 'XTR' then p.amount * ${rate} else p.amount end`;
+const starsAmount = (rate: string) =>
+  `case when upper(coalesce(p.currency, '')) = 'XTR' then p.amount * ${rate} else 0 end`;
 
 async function getDaily(
   s: string,
@@ -165,8 +178,9 @@ async function getDaily(
       group by p.user_id
     )
     select to_char(${day('p.paid_at')}, 'YYYY-MM-DD') as day,
-      sum(${rubles(rate)}) as revenue,
-      sum(${starsRubles(rate)}) as stars,
+      sum(${baseAmount(rate)}) as revenue,
+      sum(${baseAmount(rate)}) filter (where p.paid_at = f.first_at) as new_revenue,
+      sum(${starsAmount(rate)}) as stars,
       count(*) as payments,
       count(*) filter (where p.paid_at > f.first_at) as repeats,
       count(distinct p.user_id) as payers
@@ -240,13 +254,15 @@ async function getDaily(
         (select count(*) from subs where created_at < d.day_start)
         - (select count(*) from subs where current_period_end < d.day_start),
         0
-      ) as at_start
+      ) as at_start,
+      (select count(*) from subs where ${day('created_at')} = d.day) as created
     from days d`,
   );
 
   return days.map(d => ({
     day: d,
     revenue: money(revenue.get(d)?.revenue),
+    newRevenue: money(revenue.get(d)?.new_revenue),
     starsRevenue: money(revenue.get(d)?.stars),
     payments: int(revenue.get(d)?.payments),
     repeatPayments: int(revenue.get(d)?.repeats),
@@ -257,6 +273,7 @@ async function getDaily(
     payingActiveUsers: int(payingActive.get(d)?.count),
     churnedSubscriptions: int(churn.get(d)?.churned),
     subscriptionsAtStart: int(churn.get(d)?.at_start),
+    newSubscriptions: int(churn.get(d)?.created),
   }));
 }
 
@@ -269,8 +286,8 @@ async function getTotals(s: string, data: Record<string, any>): Promise<Business
       where p.status = 'SUCCEEDED'
       group by p.user_id
     )
-    select sum(${rubles(rate)}) as revenue,
-      sum(${starsRubles(rate)}) as stars,
+    select sum(${baseAmount(rate)}) as revenue,
+      sum(${starsAmount(rate)}) as stars,
       count(*) as payments,
       count(distinct p.user_id) as payers,
       count(distinct p.user_id) filter (where f.first_at >= {{startDate::timestamptz}}) as new_payers
@@ -345,7 +362,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
         when p.packet_id is not null then 'packet'
         else 'other'
       end as product,
-      sum(${rubles(rate)}) as revenue, count(*) as payments, count(distinct p.user_id) as payers
+      sum(${baseAmount(rate)}) as revenue, count(*) as payments, count(distinct p.user_id) as payers
     from ${s}.payments p
     join ${s}.users u on u.id = p.user_id
     left join ${s}.packets pk on pk.id = p.packet_id
@@ -356,7 +373,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
   );
 
   const methods = await prisma.rawQuery(
-    `select p.method, sum(${rubles(rate)}) as revenue, count(*) as payments
+    `select p.method, sum(${baseAmount(rate)}) as revenue, count(*) as payments
     from ${s}.payments p
     join ${s}.users u on u.id = p.user_id
     where ${paidInRange}
@@ -392,7 +409,7 @@ async function getBreakdowns(s: string, data: Record<string, any>) {
         and u.created_at >= {{startDate::timestamptz}} and u.created_at <= {{endDate::timestamptz}}
     ),
     paid as (
-      select p.user_id, sum(${rubles(rate)}) as revenue
+      select p.user_id, sum(${baseAmount(rate)}) as revenue
       from ${s}.payments p
       where p.status = 'SUCCEEDED'
         and p.paid_at >= {{startDate::timestamptz}} and p.paid_at <= {{endDate::timestamptz}}
@@ -614,6 +631,54 @@ async function getCohorts(
   return { depth, registration, paying };
 }
 
+// Daily stacks for the overview charts: sign-ups by acquisition label and
+// completed generations by model. The top STACK_TOP keys over the range keep
+// their own series, the rest fold into OTHER_KEY.
+const STACK_TOP = 5;
+
+export function stack(days: string[], rows: any[]): StackSeries[] {
+  const totals = new Map<string | null, number>();
+  for (const row of rows) {
+    const key = row.key ?? null;
+    totals.set(key, (totals.get(key) ?? 0) + int(row.count));
+  }
+  const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1]).map(([key]) => key);
+  const top = ranked.slice(0, ranked.length > STACK_TOP + 1 ? STACK_TOP : STACK_TOP + 1);
+  const keys: (string | null)[] = ranked.length > top.length ? [...top, OTHER_KEY] : top;
+  const index = new Map(days.map((day, i) => [day, i]));
+  const series = keys.map(key => ({ key, values: days.map(() => 0) }));
+  for (const row of rows) {
+    const key = row.key ?? null;
+    const slot = top.includes(key) ? keys.indexOf(key) : keys.length - 1;
+    const i = index.get(row.day);
+    if (i !== undefined) series[slot].values[i] += int(row.count);
+  }
+  return series;
+}
+
+async function getStacks(s: string, data: Record<string, any>, days: string[]) {
+  const day = (column: string) =>
+    `to_char((${column} at time zone {{timezone}})::date, 'YYYY-MM-DD')`;
+  const sources = await prisma.rawQuery(
+    `select ${day('u.created_at')} as day, u.acquisition_source_param as key, count(*) as count
+    from ${s}.users u
+    where not u.is_bot
+      and u.created_at >= {{startDate::timestamptz}} and u.created_at <= {{endDate::timestamptz}}
+    group by 1, 2`,
+    data,
+  );
+  const models = await prisma.rawQuery(
+    `select ${day('g.created_at')} as day, g.model_id as key, count(*) as count
+    from ${s}.generations g
+    join ${s}.users u on u.id = g.user_id
+    where not u.is_bot and not g.is_deleted and g.status = 'COMPLETED'
+      and g.created_at >= {{startDate::timestamptz}} and g.created_at <= {{endDate::timestamptz}}
+    group by 1, 2`,
+    data,
+  );
+  return { sources: stack(days, sources), models: stack(days, models) };
+}
+
 export async function getBusinessReport({
   startDate,
   endDate,
@@ -635,6 +700,11 @@ export async function getBusinessReport({
   const totals = await getTotals(s, data);
   const breakdowns = await getBreakdowns(s, data);
   const cohorts = await getCohorts(s, data, now, cohortWeeks, cohortDepth);
+  const stacks = await getStacks(
+    s,
+    data,
+    daily.map(row => row.day),
+  );
 
-  return { starsRate, totals, daily, ...breakdowns, cohorts };
+  return { starsRate, totals, daily, ...breakdowns, cohorts, stacks };
 }

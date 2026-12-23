@@ -30,7 +30,7 @@ beforeEach(() => {
   const startDate = new Date(Date.UTC(2026, 0, day));
   const endDate = new Date(Date.UTC(2026, 0, day, 23, 59, 59));
   parseRequestMock.mockResolvedValue({ auth: {}, query: {}, error: undefined } as any);
-  filtersMock.mockResolvedValue({ startDate, endDate, timezone: 'Europe/Moscow' } as any);
+  filtersMock.mockResolvedValue({ startDate, endDate, timezone: 'Asia/Dubai' } as any);
   canViewWebsiteMock.mockResolvedValue(true);
   connectedMock.mockResolvedValue(true);
   reportMock.mockResolvedValue(report);
@@ -41,7 +41,7 @@ test('returns the business report for the selected range', async () => {
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ connected: true, ...report });
-  expect(reportMock.mock.calls[0][0]).toMatchObject({ timezone: 'Europe/Moscow' });
+  expect(reportMock.mock.calls[0][0]).toMatchObject({ timezone: 'Asia/Dubai' });
 });
 
 test('repeated requests for the same range reuse the report', async () => {

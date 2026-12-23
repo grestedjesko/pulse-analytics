@@ -54,7 +54,7 @@ saved_method_id, discount_id`.
 **`analytics.subscriptions`** ← `subscriptions`
 `id, user_id, plan_id, status, payment_method, current_period_start, current_period_end,
 price_per_period, credits_per_period, renewal_attempts, cancelled_at, created_at`
-Не включать: `tochka_operation_id, yookassa_payment_method_id`.
+Не включать: внутренние идентификаторы операций и токены платёжных провайдеров.
 
 **`analytics.generations`** ← `generations`
 `id, user_id, type, status, model_id, provider_name, source, platform, cost,

@@ -2,6 +2,18 @@
   --zen-font-family: var(--font-inter), sans-serif;
 }
 
+/* Panels have no outline; in the light theme white on near-white needs a
+   faint shadow to read as a block, the dark theme separates by fill alone. */
+:root,
+[data-theme="light"] {
+  --panel-shadow: 0 1px 2px rgb(15 23 42 / 0.04), 0 2px 8px rgb(15 23 42 / 0.05);
+}
+
+[data-theme="dark"],
+.dark {
+  --panel-shadow: none;
+}
+
 /* Preserve the brand accent when Zen applies its light or dark theme tokens. */
 :root,
 [data-theme="light"],

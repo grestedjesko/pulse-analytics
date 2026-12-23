@@ -1,0 +1,96 @@
+/* Cohort grid: one sequential hue (series-1 of the validated palette), the
+   share of the cohort sets the fill; empty and not-yet-open cells stay blank. */
+.cohorts {
+  --heat: #2a78d6;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+:global([data-theme="dark"]) .cohorts {
+  --heat: #3987e5;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.cohorts th,
+.cohorts td {
+  padding: 6px 8px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cohorts th {
+  font-weight: 600;
+  color: var(--font-color-muted, inherit);
+}
+
+.cohorts th:first-child,
+.cohorts td:first-child {
+  text-align: left;
+}
+
+.cell {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--heat) calc(var(--share) * 0.6%), transparent);
+}
+
+/* Same-width digits only inside tables, so thousands line up down a column. */
+.table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headline numbers: one row on wide screens, wrapping to two columns. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 20px 24px;
+}
+
+.kpi {
+  min-width: 0;
+}
+
+/* Headline figures keep Inter's proportional digits: tabular ones read as
+   monospace at this size. Tables keep tabular digits so columns line up. */
+.figure {
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+/* Period buttons: one segmented control instead of the Umami date select. */
+.periods {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--zen-border);
+  border-radius: 999px;
+}
+
+.period {
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--zen-fg-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.period:hover {
+  color: var(--zen-fg);
+}
+
+.periodOn {
+  background: var(--zen-surface-sunken);
+  color: var(--zen-fg);
+  font-weight: 600;
+}

@@ -52,7 +52,7 @@ describe.runIf(DATABASE_URL)('experiment daily series (Postgres)', () => {
     await db.client.query('begin');
 
     await exposure('alice', 'control', '2026-10-02T10:00:00Z');
-    // 22:30 UTC on the 2nd is already the 3rd in Moscow
+    // 22:30 UTC on the 2nd is already the 3rd in Asia/Dubai (UTC+4)
     await exposure('erin', 'control', '2026-10-02T22:30:00Z');
     await exposure('bob', 'new-packages', '2026-10-03T09:00:00Z');
     await exposure('carol', 'control', '2026-10-04T09:00:00Z');
@@ -85,7 +85,7 @@ describe.runIf(DATABASE_URL)('experiment daily series (Postgres)', () => {
   });
 
   test('days follow the time zone', async () => {
-    const rows = await daily(null, 'Europe/Moscow');
+    const rows = await daily(null, 'Asia/Dubai');
 
     expect(cell(rows, '2026-10-02', 'control')?.users).toBe(1);
     expect(cell(rows, '2026-10-03', 'control')?.users).toBe(2);

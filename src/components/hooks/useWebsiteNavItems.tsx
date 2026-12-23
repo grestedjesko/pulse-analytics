@@ -1,21 +1,16 @@
 import { useExperimentText } from '@/components/experiments/hooks';
 import {
-  Activity,
-  AlignEndHorizontal,
-  Briefcase,
-  ChartPie,
+  ChartLine,
   Clock,
   Eye,
   Flag,
-  Flame,
   FlaskConical,
-  Sheet,
+  Repeat,
+  Sparkles,
   Tag,
   User,
-  UserPlus,
-  Video,
 } from '@/components/icons';
-import { Funnel, Gauge, Lightning, Magnet, Money, Network, Path, Target } from '@/components/svg';
+import { Funnel, Lightning, Magnet, Money } from '@/components/svg';
 import { useMessages } from './useMessages';
 import { useNavigation } from './useNavigation';
 
@@ -38,157 +33,73 @@ export function useWebsiteNavItems(websiteId: string) {
       excludeBounce: undefined,
     });
 
+  // PIKME menu: four topics, each number in one place. Money and people come
+  // from the PIKME database, events and funnels from Umami. Umami pages that
+  // PIKME does not use (compare, breakdown, performance, sessions, journeys,
+  // heatmaps, replays, segments, cohorts, UTM, attribution, active users) are
+  // left out of the menu but still open by direct link.
   const items = [
     {
-      label: t(labels.traffic),
+      label: text.navOverview,
       items: [
-        {
-          id: 'overview',
-          label: t(labels.overview),
-          icon: <Eye />,
-          path: renderPath(''),
-        },
-        {
-          id: 'events',
-          label: t(labels.events),
-          icon: <Lightning />,
-          path: renderPath('/events'),
-        },
-        {
-          id: 'sessions',
-          label: t(labels.sessions),
-          icon: <User />,
-          path: renderPath('/sessions'),
-        },
+        { id: 'overview', label: text.summary, icon: <Eye />, path: renderPath('') },
         {
           id: 'realtime',
           label: t(labels.realtime),
           icon: <Clock />,
           path: renderPath('/realtime'),
         },
+      ],
+    },
+    {
+      label: text.navMoney,
+      items: [
+        { id: 'revenue', label: text.revenue, icon: <Money />, path: renderPath('/revenue') },
         {
-          id: 'performance',
-          label: t(labels.performance),
-          icon: <Gauge />,
-          path: renderPath('/performance'),
-        },
-        {
-          id: 'compare',
-          label: t(labels.compare),
-          icon: <AlignEndHorizontal />,
-          path: renderPath('/compare'),
-        },
-        {
-          id: 'breakdown',
-          label: t(labels.breakdown),
-          icon: <Sheet />,
-          path: renderPath('/breakdown'),
+          id: 'subscriptions',
+          label: text.subscriptions,
+          icon: <Repeat />,
+          path: renderPath('/subscriptions'),
         },
       ],
     },
     {
-      label: t(labels.behavior),
+      label: text.navPeople,
       items: [
-        {
-          id: 'goals',
-          label: t(labels.goals),
-          icon: <Target />,
-          path: renderPath('/goals'),
-        },
-        {
-          id: 'experiments',
-          label: text.experiments,
-          icon: <FlaskConical />,
-          path: renderPath('/experiments'),
-        },
-        {
-          id: 'flags',
-          label: text.flags,
-          icon: <Flag />,
-          path: renderPath('/flags'),
-        },
-        {
-          id: 'funnel',
-          label: t(labels.funnels),
-          icon: <Funnel />,
-          path: renderPath('/funnels'),
-        },
-        {
-          id: 'journeys',
-          label: t(labels.journeys),
-          icon: <Path />,
-          path: renderPath('/journeys'),
-        },
-        {
-          id: 'active-users',
-          label: text.activeUsers,
-          icon: <Activity />,
-          path: renderPath('/active-users'),
-        },
+        { id: 'users', label: text.users, icon: <User />, path: renderPath('/users') },
         {
           id: 'retention',
-          label: t(labels.retention),
+          label: text.retention,
           icon: <Magnet />,
           path: renderPath('/retention'),
         },
-        {
-          id: 'replays',
-          label: t(labels.replays),
-          icon: <Video />,
-          path: renderPath('/replays'),
-        },
-        {
-          id: 'heatmaps',
-          label: t(labels.heatmaps),
-          icon: <Flame />,
-          path: renderPath('/heatmaps'),
-        },
+        { id: 'sources', label: text.sources, icon: <Tag />, path: renderPath('/sources') },
       ],
     },
     {
-      label: t(labels.audience),
+      label: text.navProduct,
       items: [
         {
-          id: 'segments',
-          label: t(labels.segments),
-          icon: <ChartPie />,
-          path: renderPath('/segments'),
+          id: 'generations',
+          label: text.generationsTitle,
+          icon: <Sparkles />,
+          path: renderPath('/generations'),
         },
-        {
-          id: 'cohorts',
-          label: t(labels.cohorts),
-          icon: <UserPlus />,
-          path: renderPath('/cohorts'),
-        },
+        { id: 'traffic', label: text.traffic, icon: <ChartLine />, path: renderPath('/traffic') },
+        { id: 'events', label: t(labels.events), icon: <Lightning />, path: renderPath('/events') },
+        { id: 'funnel', label: t(labels.funnels), icon: <Funnel />, path: renderPath('/funnels') },
       ],
     },
     {
-      label: t(labels.growth),
+      label: text.experiments,
       items: [
         {
-          id: 'business',
-          label: text.business,
-          icon: <Briefcase />,
-          path: renderPath('/business'),
+          id: 'experiments',
+          label: text.abTests,
+          icon: <FlaskConical />,
+          path: renderPath('/experiments'),
         },
-        {
-          id: 'utm',
-          label: t(labels.utm),
-          icon: <Tag />,
-          path: renderPath('/utm'),
-        },
-        {
-          id: 'revenue',
-          label: t(labels.revenue),
-          icon: <Money />,
-          path: renderPath('/revenue'),
-        },
-        {
-          id: 'attribution',
-          label: t(labels.attribution),
-          icon: <Network />,
-          path: renderPath('/attribution'),
-        },
+        { id: 'flags', label: text.flags, icon: <Flag />, path: renderPath('/flags') },
       ],
     },
   ];

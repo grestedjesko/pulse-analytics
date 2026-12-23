@@ -23,7 +23,7 @@ const rows = [{ day: '2026-10-01', dau: 1, wau: 1, mau: 1 }];
 beforeEach(() => {
   vi.resetAllMocks();
   parseRequestMock.mockResolvedValue({ auth: {}, query: {}, error: undefined } as any);
-  filtersMock.mockResolvedValue({ startDate, endDate, timezone: 'Europe/Moscow' } as any);
+  filtersMock.mockResolvedValue({ startDate, endDate, timezone: 'Asia/Dubai' } as any);
   canViewWebsiteMock.mockResolvedValue(true);
   activeMock.mockResolvedValue(rows);
 });
@@ -33,7 +33,7 @@ test('returns active people per day of the selected range', async () => {
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual(rows);
-  expect(activeMock).toHaveBeenCalledWith('website-1', startDate, endDate, 'Europe/Moscow');
+  expect(activeMock).toHaveBeenCalledWith('website-1', startDate, endDate, 'Asia/Dubai');
 });
 
 test('days are in UTC when no time zone is given', async () => {

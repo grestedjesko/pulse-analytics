@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { RevenuePage } from './RevenuePage';
+import { PikmePage } from '../../pikme/PikmePage';
 
 export default async function ({ params }: { params: Promise<{ websiteId: string }> }) {
   const { websiteId } = await params;
 
-  return <RevenuePage websiteId={websiteId} />;
+  return <PikmePage websiteId={websiteId} view="revenue" />;
 }
 
 export const metadata: Metadata = {

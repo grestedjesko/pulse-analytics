@@ -38,7 +38,7 @@ describe.runIf(DATABASE_URL)('active users by person (Postgres)', () => {
     await visit('alice', '2026-10-05T10:00:00Z');
     await visit('alice', '2026-10-07T10:00:00Z', 'purchase'); // another session, same person
     await visit('alice', '2026-10-07T18:00:00Z');
-    await visit('bob', '2026-10-07T21:30:00Z'); // the 8th in Moscow
+    await visit('bob', '2026-10-07T21:30:00Z'); // the 8th in Asia/Dubai (UTC+4)
     await visit(null, '2026-10-08T10:00:00Z'); // anonymous: one session = one person
     await visit(null, '2026-10-08T11:00:00Z');
   });
@@ -64,7 +64,7 @@ describe.runIf(DATABASE_URL)('active users by person (Postgres)', () => {
   });
 
   test('days follow the time zone', async () => {
-    const rows = await active('Europe/Moscow');
+    const rows = await active('Asia/Dubai');
 
     expect(rows.find(r => r.day === '2026-10-07')?.dau).toBe(1);
     expect(rows.find(r => r.day === '2026-10-08')?.dau).toBe(3);

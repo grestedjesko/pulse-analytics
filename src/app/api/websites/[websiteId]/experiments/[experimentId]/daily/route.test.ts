@@ -45,7 +45,7 @@ beforeEach(() => {
 });
 
 test('charts the primary metric by default, in the requested time zone', async () => {
-  allow({ timezone: 'Europe/Moscow' });
+  allow({ timezone: 'Asia/Dubai' });
 
   const response = await GET(request(), { params });
 
@@ -60,7 +60,7 @@ test('charts the primary metric by default, in the requested time zone', async (
     paid,
     experiment.startedAt,
     expect.any(Date),
-    'Europe/Moscow',
+    'Asia/Dubai',
   );
 });
 

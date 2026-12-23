@@ -26,7 +26,7 @@ const fullscreenStyles = {
   height: '100vh',
   top: 0,
   left: 0,
-  border: 'none',
+  borderRadius: 0,
   zIndex: 9999,
 } as any;
 
@@ -51,14 +51,19 @@ export function Panel({
   return (
     <Column
       paddingY="6"
-      paddingX={{ base: '3', md: '6' }}
-      border
-      borderRadius
+      paddingX={{ base: '4', md: '6' }}
       backgroundColor="surface"
       position="relative"
       gap
       {...props}
-      style={{ ...style, ...(isFullscreen ? fullscreenStyles : { height, width }) }}
+      // No outline: the block stands out by its fill (plus a faint shadow in the
+      // light theme, see global.css), with a softer corner.
+      style={{
+        borderRadius: 16,
+        boxShadow: 'var(--panel-shadow)',
+        ...style,
+        ...(isFullscreen ? fullscreenStyles : { height, width }),
+      }}
     >
       {title && <Heading>{title}</Heading>}
       {description && <Text color="muted">{description}</Text>}

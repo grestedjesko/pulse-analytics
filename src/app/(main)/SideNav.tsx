@@ -73,13 +73,12 @@ export function SideNav(props: any) {
     <Column
       {...props}
       backgroundColor="surface"
-      border
-      borderRadius
       padding="2"
       flexGrow="1"
       minHeight="0"
       margin="2"
       style={{
+        borderRadius: 16,
         width: isCollapsed ? '60px' : '240px',
         transition: 'width 0.2s ease-in-out',
         overflow: 'hidden',

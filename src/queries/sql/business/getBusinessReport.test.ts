@@ -58,17 +58,17 @@ async function seed(client: Client) {
     ('carol', '2026-09-01T09:00Z', null, false),
     ('dave',  '2026-09-28T09:00Z', null, false),
     ('bot',   '2026-10-06T09:00Z', null, true)`);
-  // One visible pair rub/stars: 130 / 100 -> a star is 1.3 rub. Packet 1 has no star price.
+  // One visible pair base/stars: 130 / 100 -> a star is 1.3. Packet 1 has no star price.
   await q(`insert into $s.packets values (1, 199, 0, true, 'trial'), (2, 130, 100, true, 'topup')`);
   await q(`insert into $s.payments values
-    ('p1', 'alice', 'SUCCEEDED', 'CARD', 'RUB', 199, 1, null, '2026-10-05T10:00Z'),
-    ('p2', 'alice', 'SUCCEEDED', 'CARD', 'RUB', 990, null, 1, '2026-10-06T12:00Z'),
+    ('p1', 'alice', 'SUCCEEDED', 'CARD', 'USD', 199, 1, null, '2026-10-05T10:00Z'),
+    ('p2', 'alice', 'SUCCEEDED', 'CARD', 'USD', 990, null, 1, '2026-10-06T12:00Z'),
     ('p3', 'bob',   'SUCCEEDED', 'TELEGRAM_STARS', 'XTR', 100, 2, null, '2026-10-06T13:00Z'),
-    ('p4', 'carol', 'SUCCEEDED', 'CARD', 'RUB', 300, null, 1, '2026-09-10T10:00Z'),
-    ('p5', 'carol', 'SUCCEEDED', 'CARD', 'RUB', 500, null, 1, '2026-10-07T10:00Z'),
-    ('p6', 'dave',  'SUCCEEDED', 'CARD', 'RUB', 199, 1, null, '2026-09-29T10:00Z'),
-    ('p7', 'bot',   'SUCCEEDED', 'CARD', 'RUB', 999, 1, null, '2026-10-06T10:00Z'),
-    ('p8', 'alice', 'FAILED',    'CARD', 'RUB', 990, null, 1, '2026-10-07T10:00Z')`);
+    ('p4', 'carol', 'SUCCEEDED', 'CARD', 'USD', 300, null, 1, '2026-09-10T10:00Z'),
+    ('p5', 'carol', 'SUCCEEDED', 'CARD', 'USD', 500, null, 1, '2026-10-07T10:00Z'),
+    ('p6', 'dave',  'SUCCEEDED', 'CARD', 'USD', 199, 1, null, '2026-09-29T10:00Z'),
+    ('p7', 'bot',   'SUCCEEDED', 'CARD', 'USD', 999, 1, null, '2026-10-06T10:00Z'),
+    ('p8', 'alice', 'FAILED',    'CARD', 'USD', 990, null, 1, '2026-10-07T10:00Z')`);
   await q(`insert into $s.generations values
     ('g1', 'alice', 'IMAGE', 'COMPLETED', 'm1', 0.01, false, '2026-10-05T11:00Z'),
     ('g2', 'alice', 'VIDEO', 'FAILED',    'm2', 0.5,  false, '2026-10-06T11:00Z'),
@@ -113,6 +113,7 @@ describe.runIf(DATABASE_URL)('business report over the PIKME schema (Postgres)',
       {
         day: '2026-10-05',
         revenue: 199,
+        newRevenue: 199,
         starsRevenue: 0,
         payments: 1,
         repeatPayments: 0,
@@ -123,10 +124,12 @@ describe.runIf(DATABASE_URL)('business report over the PIKME schema (Postgres)',
         payingActiveUsers: 1,
         churnedSubscriptions: 0,
         subscriptionsAtStart: 1,
+        newSubscriptions: 0,
       },
       {
         day: '2026-10-06',
         revenue: 1120,
+        newRevenue: 130,
         starsRevenue: 130,
         payments: 2,
         repeatPayments: 1,
@@ -138,10 +141,12 @@ describe.runIf(DATABASE_URL)('business report over the PIKME schema (Postgres)',
         payingActiveUsers: 2,
         churnedSubscriptions: 0,
         subscriptionsAtStart: 1,
+        newSubscriptions: 1,
       },
       {
         day: '2026-10-07',
         revenue: 500,
+        newRevenue: 0,
         starsRevenue: 0,
         payments: 1,
         repeatPayments: 1,
@@ -152,8 +157,19 @@ describe.runIf(DATABASE_URL)('business report over the PIKME schema (Postgres)',
         payingActiveUsers: 1,
         churnedSubscriptions: 1,
         subscriptionsAtStart: 2,
+        newSubscriptions: 0,
       },
     ]);
+  });
+
+  test('daily stacks: sign-ups by label and completed generations by model', async () => {
+    expect((await report()).stacks).toEqual({
+      sources: [
+        { key: 'tg_ads', values: [1, 0, 0] },
+        { key: null, values: [0, 1, 0] },
+      ],
+      models: [{ key: 'm1', values: [1, 1, 2] }],
+    });
   });
 
   test('totals over the range count each person once', async () => {
