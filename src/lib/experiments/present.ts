@@ -35,7 +35,7 @@ export interface MetricView {
   leader: string | null;
 }
 
-interface ExperimentForView {
+export interface ExperimentForView {
   variations: { key: string; name: string }[];
   metrics: MetricDefinition[] | null;
 }
@@ -99,10 +99,14 @@ function variationViews(
   });
 }
 
-function leaderOf(variations: VariationView[]) {
-  const best = variations
+export function bestChallenger({ variations }: Pick<MetricView, 'variations'>) {
+  return variations
     .filter(v => !v.isControl && v.chanceToWin != null)
     .sort((a, b) => (b.chanceToWin ?? 0) - (a.chanceToWin ?? 0))[0];
+}
+
+function leaderOf(variations: VariationView[]) {
+  const best = bestChallenger({ variations });
 
   return best && (best.chanceToWin ?? 0) >= LEADER_THRESHOLD ? best.key : null;
 }
@@ -167,11 +171,47 @@ export function buildMetricViews(
   });
 }
 
+export interface ExperimentSummary {
+  participants: number;
+  // The challenger closest to winning on the primary metric.
+  best: { name: string; uplift: number | null; chanceToWin: number; leads: boolean } | null;
+}
+
+// A saved snapshot in one line, for the list of experiments.
+export function summarizeSnapshot(
+  experiment: ExperimentForView,
+  snapshot: { exposures: unknown; results: unknown } | null | undefined,
+): ExperimentSummary | null {
+  if (!snapshot) return null;
+
+  const { variations = {} } = (snapshot.exposures ?? {}) as { variations?: Record<string, number> };
+  const view = buildMetricViews(experiment, (snapshot.results ?? []) as MetricResult[]).find(
+    ({ role, error }) => role === 'primary' && !error,
+  );
+  const best = view && bestChallenger(view);
+
+  return {
+    participants: Object.values(variations).reduce((sum, n) => sum + n, 0),
+    best: best
+      ? {
+          name: best.name || best.key,
+          uplift: best.uplift ?? null,
+          chanceToWin: best.chanceToWin ?? 0,
+          leads: view.leader === best.key,
+        }
+      : null,
+  };
+}
+
 export function formatChance(value: number | null | undefined) {
   if (value == null) return '—';
   if (value < 0.001) return '< 0.1%';
   if (value > 0.999) return '> 99.9%';
   return `${(value * 100).toFixed(1)}%`;
+}
+
+export function formatUplift(value: number | null | undefined) {
+  return value == null ? '—' : `${value > 0 ? '+' : ''}${(value * 100).toFixed(1)}%`;
 }
 
 export function formatPValue(value: number) {

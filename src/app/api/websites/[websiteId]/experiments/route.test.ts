@@ -58,12 +58,31 @@ beforeEach(() => {
 test('GET lists the experiments of a viewable website', async () => {
   parseRequestMock.mockResolvedValue({ auth, error: undefined } as any);
   canViewWebsiteMock.mockResolvedValue(true);
-  getWebsiteExperimentsMock.mockResolvedValue([{ id: 'exp-1' }] as any);
+  getWebsiteExperimentsMock.mockResolvedValue([
+    { id: 'exp-1', variations: [{ key: 'control' }], metrics: [], snapshots: [] },
+    {
+      id: 'exp-2',
+      variations: [{ key: 'control' }],
+      metrics: [],
+      snapshots: [{ exposures: { variations: { control: 7 } }, results: [] }],
+    },
+  ] as any);
 
   const response = await GET(request(), { params });
 
   expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({ data: [{ id: 'exp-1' }] });
+  // The raw snapshot stays on the server, only its summary goes out.
+  expect(await response.json()).toEqual({
+    data: [
+      { id: 'exp-1', variations: [{ key: 'control' }], metrics: [], summary: null },
+      {
+        id: 'exp-2',
+        variations: [{ key: 'control' }],
+        metrics: [],
+        summary: { participants: 7, best: null },
+      },
+    ],
+  });
 });
 
 test('GET is unauthorized without view access', async () => {

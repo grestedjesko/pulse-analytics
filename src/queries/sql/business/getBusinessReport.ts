@@ -25,9 +25,13 @@ export interface BusinessDay {
   day: string;
   revenue: number;
   newRevenue: number;
+  // Renewals charged by a subscription itself; the rest of the revenue that is
+  // not new was bought again by hand.
+  renewalRevenue: number;
   starsRevenue: number;
   payments: number;
   repeatPayments: number;
+  renewalPayments: number;
   payers: number;
   registrations: number;
   generations: number;
@@ -107,6 +111,10 @@ const FALLBACK_STARS_RATE = 1.3;
 const TOP_MODELS = 20;
 const WEEK_MS = 7 * 24 * 3600 * 1000;
 
+// A subscription is created just before its first payment, so a payment made
+// for it later than this is a renewal.
+const RENEWAL_AFTER = `interval '1 day'`;
+
 // Statuses that give access right now (PIKME db/models/subscription.py ACCESS_STATUSES).
 const ACCESS_STATUSES = `('active', 'cancelled', 'renewal_failed')`;
 
@@ -116,7 +124,7 @@ const int = (value: unknown) => Number(value ?? 0);
 const pct = (part: number, whole: number) =>
   whole ? Math.round((part / whole) * 10000) / 100 : null;
 
-function schemaName(schema: string) {
+export function schemaName(schema: string) {
   if (!/^[a-z_][a-z0-9_]*$/.test(schema)) {
     throw new Error(`Invalid schema "${schema}".`);
   }
@@ -176,6 +184,7 @@ async function getDaily(
     return map;
   };
 
+  const isRenewal = `p.paid_at > f.first_at and p.paid_at > sb.created_at + ${RENEWAL_AFTER}`;
   const revenue = await byDay(
     `with firsts as (
       select p.user_id, min(p.paid_at) as first_at
@@ -186,13 +195,16 @@ async function getDaily(
     select to_char(${day('p.paid_at')}, 'YYYY-MM-DD') as day,
       sum(${baseAmount(rate)}) as revenue,
       sum(${baseAmount(rate)}) filter (where p.paid_at = f.first_at) as new_revenue,
+      sum(${baseAmount(rate)}) filter (where ${isRenewal}) as renewal_revenue,
       sum(${starsAmount(rate)}) as stars,
       count(*) as payments,
       count(*) filter (where p.paid_at > f.first_at) as repeats,
+      count(*) filter (where ${isRenewal}) as renewals,
       count(distinct p.user_id) as payers
     from ${s}.payments p
     join ${s}.users u on u.id = p.user_id
     join firsts f on f.user_id = p.user_id
+    left join ${s}.subscriptions sb on sb.id = p.subscription_id
     where p.status = 'SUCCEEDED' and not u.is_bot
       and p.paid_at >= {{startDate::timestamptz}} and p.paid_at <= {{endDate::timestamptz}}
     group by 1`,
@@ -269,9 +281,11 @@ async function getDaily(
     day: d,
     revenue: money(revenue.get(d)?.revenue),
     newRevenue: money(revenue.get(d)?.new_revenue),
+    renewalRevenue: money(revenue.get(d)?.renewal_revenue),
     starsRevenue: money(revenue.get(d)?.stars),
     payments: int(revenue.get(d)?.payments),
     repeatPayments: int(revenue.get(d)?.repeats),
+    renewalPayments: int(revenue.get(d)?.renewals),
     payers: int(revenue.get(d)?.payers),
     registrations: int(registrations.get(d)?.count),
     generations: int(generations.get(d)?.completed),

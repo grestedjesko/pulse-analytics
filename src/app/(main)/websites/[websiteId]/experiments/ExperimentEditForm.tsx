@@ -16,11 +16,12 @@ import {
   Textarea,
   TextField,
 } from '@umami/react-zen';
-import { type ReactNode, useRef } from 'react';
+import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from 'react';
 import { Panel } from '@/components/common/Panel';
 import { variationColor } from '@/components/experiments/colors';
 import { useExperimentText, useFlagsQuery } from '@/components/experiments/hooks';
 import { useUpdateQuery } from '@/components/hooks';
+import type { ExperimentSummary } from '@/lib/experiments/present';
 import type { MetricDefinition } from '@/lib/experiments/rules';
 import {
   assignMetricIds,
@@ -56,6 +57,15 @@ const emptyMetric = (role: MetricDefinition['role']): MetricFormValue => ({
   property: '',
 });
 
+// The form is one, only its parts are shown in turn, so a step back never loses
+// what was typed. The fields are what a step checks before letting go further.
+const STEPS = [
+  { title: 'stepDescription', fields: ['name', 'key'] },
+  { title: 'variations', fields: ['flagId', 'coverage', 'variations'] },
+  { title: 'metrics', fields: ['metrics'] },
+] as const;
+export const METRICS_STEP = 2;
+
 const toWeight = (weight: unknown) => Number(String(weight).replace(',', '.'));
 
 export interface ExperimentRecord {
@@ -72,6 +82,8 @@ export interface ExperimentRecord {
   startedAt?: string | null;
   endedAt?: string | null;
   flag?: { key: string };
+  // Only in the list of experiments.
+  summary?: ExperimentSummary | null;
 }
 
 type MetricFormValue = {
@@ -126,9 +138,28 @@ function fromMetricForm(metric: MetricFormValue & { id: string }): MetricDefinit
   }
 }
 
-function Section({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+function Section({
+  title,
+  hint,
+  isActive,
+  children,
+}: {
+  title: string;
+  hint: string;
+  isActive: boolean;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  const wasActive = useRef(isActive);
+
+  // The control in focus is hidden with the step it was on.
+  useEffect(() => {
+    if (isActive && !wasActive.current) ref.current?.focus();
+    wasActive.current = isActive;
+  }, [isActive]);
+
   return (
-    <section className={styles.section}>
+    <section ref={ref} tabIndex={-1} className={styles.section} hidden={!isActive}>
       <div>
         <h3 className={styles.heading}>{title}</h3>
         <p className={styles.hint}>{hint}</p>
@@ -141,13 +172,19 @@ function Section({ title, hint, children }: { title: string; hint: string; child
 export function ExperimentEditForm({
   websiteId,
   experiment,
+  initialStep = 0,
+  newMetric,
   onClose,
 }: {
   websiteId: string;
   experiment?: ExperimentRecord;
+  initialStep?: number;
+  // Opens with an empty metric of this role added.
+  newMetric?: MetricDefinition['role'];
   onClose?: () => void;
 }) {
   const text = useExperimentText();
+  const [step, setStep] = useState(initialStep);
   const { data: flags } = useFlagsQuery(websiteId);
   const { mutateAsync, error, isPending, touch } = useUpdateQuery(
     `/websites/${websiteId}/experiments${experiment ? `/${experiment.id}` : ''}`,
@@ -174,7 +211,12 @@ export function ExperimentEditForm({
       value: formatFlagValue(v.value),
       weight: shares[i],
     })),
-    metrics: experiment ? (experiment.metrics ?? []).map(toMetricForm) : [emptyMetric('primary')],
+    metrics: experiment
+      ? [
+          ...(experiment.metrics ?? []).map(toMetricForm),
+          ...(newMetric ? [emptyMetric(newMetric)] : []),
+        ]
+      : [emptyMetric('primary')],
   };
 
   const handleSubmit = async (data: typeof defaultValues) => {
@@ -209,7 +251,7 @@ export function ExperimentEditForm({
 
   return (
     <Form onSubmit={handleSubmit} error={error?.message} defaultValues={defaultValues}>
-      {({ watch, setValue }) => {
+      {({ watch, setValue, trigger }) => {
         const weights: number[] = watch('variations').map((v: { weight: unknown }) =>
           toWeight(v.weight),
         );
@@ -220,9 +262,49 @@ export function ExperimentEditForm({
           }
         };
 
+        const isValid = (index: number) =>
+          index === 1 && badSplit ? false : trigger([...STEPS[index].fields]);
+        // Forward only past correct steps, back at any time.
+        const goTo = async (target: number) => {
+          for (let index = step; index < target; index++) {
+            if (!(await isValid(index))) {
+              setStep(index);
+              return;
+            }
+          }
+          setStep(target);
+        };
+        // The browser would submit the whole form on Enter in a text field.
+        const handleEnter = (event: KeyboardEvent) => {
+          if (
+            event.key === 'Enter' &&
+            step < STEPS.length - 1 &&
+            event.target instanceof HTMLInputElement
+          ) {
+            event.preventDefault();
+            goTo(step + 1);
+          }
+        };
+
         return (
-          <div className={styles.sections}>
-            <Section title={text.whatWeTest} hint={text.whatWeTestHint}>
+          <div className={styles.sections} onKeyDown={handleEnter}>
+            <ol className={styles.steps}>
+              {STEPS.map(({ title }, index) => (
+                <li key={title}>
+                  <button
+                    type="button"
+                    className={styles.step}
+                    aria-current={index === step ? 'step' : undefined}
+                    onClick={() => goTo(index)}
+                  >
+                    <span>{index + 1}</span>
+                    {text[title]}
+                  </button>
+                </li>
+              ))}
+            </ol>
+
+            <Section title={text.whatWeTest} hint={text.whatWeTestHint} isActive={step === 0}>
               <div className={styles.two}>
                 <FormField
                   name="name"
@@ -259,41 +341,8 @@ export function ExperimentEditForm({
             <Section
               title={text.whoSees}
               hint={locked ? text.lockedWhileRunning : text.whoSeesHint}
+              isActive={step === 1}
             >
-              <div className={styles.two}>
-                <Column gap="1">
-                  <FormField name="flagId" label={text.flag} rules={{ required: true }}>
-                    <Select isDisabled={locked}>
-                      {[
-                        ...(experiment ? [] : [{ id: NEW_FLAG, key: text.newFlagAuto }]),
-                        ...(flags?.data ?? []),
-                      ].map((flag: { id: string; key: string }) => (
-                        <ListItem key={flag.id} id={flag.id}>
-                          {flag.key}
-                        </ListItem>
-                      ))}
-                    </Select>
-                  </FormField>
-                  {watch('flagId') === NEW_FLAG && (
-                    <Text color="muted">{text.newFlagAutoHint}</Text>
-                  )}
-                </Column>
-                <Column gap="1">
-                  <FormField name="coverage" label={text.coverage}>
-                    {({ field }) => (
-                      <NumberField
-                        minValue={1}
-                        maxValue={100}
-                        isDisabled={locked}
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    )}
-                  </FormField>
-                  <Text color="muted">{text.coverageHint}</Text>
-                </Column>
-              </div>
-
               <FormFieldArray name="variations">
                 {({ fields, append, remove }) => (
                   <div className={styles.variations}>
@@ -379,9 +428,50 @@ export function ExperimentEditForm({
                   </div>
                 )}
               </FormFieldArray>
+
+              <details className={styles.more}>
+                <summary>{text.advanced}</summary>
+                <div className={styles.two}>
+                  <Column gap="1">
+                    <FormField name="coverage" label={text.coverage}>
+                      {({ field }) => (
+                        <NumberField
+                          minValue={1}
+                          maxValue={100}
+                          isDisabled={locked}
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      )}
+                    </FormField>
+                    <Text color="muted">{text.coverageHint}</Text>
+                  </Column>
+                  <Column gap="1">
+                    <FormField name="flagId" label={text.flag} rules={{ required: true }}>
+                      <Select isDisabled={locked}>
+                        {[
+                          ...(experiment ? [] : [{ id: NEW_FLAG, key: text.newFlagAuto }]),
+                          ...(flags?.data ?? []),
+                        ].map((flag: { id: string; key: string }) => (
+                          <ListItem key={flag.id} id={flag.id}>
+                            {flag.key}
+                          </ListItem>
+                        ))}
+                      </Select>
+                    </FormField>
+                    {watch('flagId') === NEW_FLAG && (
+                      <Text color="muted">{text.newFlagAutoHint}</Text>
+                    )}
+                  </Column>
+                </div>
+              </details>
             </Section>
 
-            <Section title={text.howWeMeasure} hint={text.howWeMeasureHint}>
+            <Section
+              title={text.howWeMeasure}
+              hint={text.howWeMeasureHint}
+              isActive={step === METRICS_STEP}
+            >
               <FormFieldArray name="metrics">
                 {({ fields, append, remove }) => (
                   <Column gap="2">
@@ -487,10 +577,34 @@ export function ExperimentEditForm({
             </Section>
 
             <FormButtons>
-              <Button onPress={onClose} isDisabled={isPending}>
-                {text.cancel}
+              <Button
+                onPress={() => (step > 0 && !experiment ? setStep(step - 1) : onClose?.())}
+                isDisabled={isPending}
+              >
+                {step > 0 && !experiment ? text.back : text.cancel}
               </Button>
-              <FormSubmitButton isDisabled={isPending || badSplit}>{text.save}</FormSubmitButton>
+              {/* Keys keep React from turning "Next" into the submit button mid-click. */}
+              {step < STEPS.length - 1 && !experiment ? (
+                <Button key="next" variant="primary" onPress={() => goTo(step + 1)}>
+                  {text.next}
+                </Button>
+              ) : (
+                <FormSubmitButton
+                  key="save"
+                  isDisabled={isPending || badSplit}
+                  onPress={async () => {
+                    // Show the step that keeps the form from being saved.
+                    for (let index = 0; index < STEPS.length; index++) {
+                      if (!(await isValid(index))) {
+                        setStep(index);
+                        return;
+                      }
+                    }
+                  }}
+                >
+                  {experiment ? text.save : text.saveDraft}
+                </FormSubmitButton>
+              )}
             </FormButtons>
           </div>
         );

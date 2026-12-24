@@ -12,74 +12,21 @@
   color: var(--zen-fg);
 }
 
-/* The answer first: who is ahead, by how much and whether to trust it. */
-.answer {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.answer > :only-child {
-  grid-column: 1 / -1;
-}
-
-.verdict {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding: 24px;
-  border-radius: 20px;
-  background: var(--zen-primary);
-  color: var(--zen-primary-fg);
-}
-
-.verdictSoft {
-  color: color-mix(in srgb, var(--zen-primary-fg) 66%, transparent);
-  line-height: 1.45;
-}
-
-.verdictTitle {
-  margin: 6px 0 0;
-  font-size: 28px;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  overflow-wrap: anywhere;
-}
-
-.verdictFigures {
+.participants {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px 40px;
-  margin-top: auto;
-}
-
-.verdictFigure {
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-
-.count {
-  font-size: 40px;
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.04em;
-}
-
-.shareBar {
-  display: flex;
-  gap: 2px;
-  height: 12px;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.share {
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) auto auto auto;
   align-items: center;
-  gap: 4px 12px;
+  gap: 8px 28px;
+}
+
+.participants .toggle {
+  margin: 0 0 0 auto;
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .swatch {
@@ -94,37 +41,55 @@
   color: var(--zen-fg-muted);
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 4px 0;
-}
-
 .metricHead {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: 12px 24px;
+}
+
+.verdict {
+  max-width: 76ch;
+  margin: 6px 0 0;
+  color: var(--zen-fg-muted);
+  line-height: 1.5;
+}
+
+.verdict strong {
+  font-weight: 500;
+  color: var(--zen-fg);
+}
+
+.toggle {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--zen-fg-muted);
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--zen-border-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--zen-fg);
 }
 
 .tableWrap {
   overflow-x: auto;
 }
 
-/* Fixed columns, so the tables of all metrics line up under each other. */
 .table {
   width: 100%;
-  min-width: 780px;
-  table-layout: fixed;
+  min-width: 640px;
   border-collapse: collapse;
 }
 
 .table th {
-  padding: 0 24px 10px 0;
+  padding: 0 20px 10px 0;
   text-align: left;
   font-size: 13px;
   font-weight: 400;
@@ -133,22 +98,54 @@
 }
 
 .table td {
-  padding: 14px 24px 14px 0;
+  padding: 12px 20px 12px 0;
   border-top: 1px solid var(--hairline);
   vertical-align: middle;
-  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .table :is(th, td):last-child {
-  width: 260px;
   padding-inline-end: 0;
 }
 
-.name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+.table .number {
+  text-align: right;
+}
+
+/* Fixed columns, so the two tables of a page line up under each other. */
+.metrics {
+  min-width: 920px;
+  table-layout: fixed;
+}
+
+.metrics th:nth-child(1) {
+  width: 22%;
+}
+
+.metrics th:nth-child(2) {
+  width: 14%;
+}
+
+.metrics th:nth-child(3) {
+  width: 13%;
+}
+
+.metrics th:nth-child(4) {
+  width: 10%;
+}
+
+.metrics th:nth-child(5) {
+  width: 14%;
+}
+
+/* A line between metrics, none between the variations of one metric. */
+.metrics tbody tr:not(:first-child) > td:not([colspan]) {
+  border-top: 0;
+}
+
+.metrics .metric {
+  vertical-align: top;
+  overflow-wrap: anywhere;
 }
 
 .sub {
@@ -157,37 +154,111 @@
   color: var(--zen-fg-muted);
 }
 
-.rate {
-  font-size: 18px;
-  letter-spacing: -0.01em;
+.good {
+  --tone: var(--zen-status-success);
+  --tone-fg: var(--zen-status-success-fg);
+  --tone-bg: var(--zen-status-success-bg);
 }
 
-/* Chance to win: the longer the bar, the surer the result. */
-.meter {
-  width: 96px;
-  height: 6px;
-  margin-top: 8px;
-  border-radius: 3px;
-  background: var(--on-block-hover);
-  overflow: hidden;
+.bad {
+  --tone: var(--zen-status-error);
+  --tone-fg: var(--zen-status-error-fg);
+  --tone-bg: var(--zen-status-error-bg);
 }
 
-.meter > div {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--zen-fg);
+.tone {
+  color: var(--tone-fg, inherit);
+}
+
+.chance {
+  display: inline-block;
+  color: var(--tone-fg, inherit);
+}
+
+:is(.good, .bad) .chance {
+  margin-inline-start: -10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--tone-bg);
+}
+
+/* The interval column: every row shares the scale of the header. */
+.scale {
+  position: relative;
+  height: 18px;
+}
+
+.scale span {
+  position: absolute;
+  transform: translateX(-50%);
 }
 
 .interval {
-  display: block;
-  overflow: visible;
+  position: relative;
+  height: 28px;
+}
+
+.interval span {
+  position: absolute;
+}
+
+.tick,
+.zero {
+  top: -16px;
+  bottom: -16px;
+  width: 1px;
+  background: var(--hairline);
+}
+
+.zero {
+  background: var(--zen-border-strong);
+}
+
+.range {
+  top: 9px;
+  height: 10px;
+  min-width: 3px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tone, var(--series-control)) 32%, transparent);
+}
+
+.dot {
+  top: 8px;
+  width: 12px;
+  height: 12px;
+  margin-inline-start: -6px;
+  border: 2px solid var(--block);
+  border-radius: 50%;
+  background: var(--tone, var(--series-control));
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 0 12px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  margin: 0;
+}
+
+.facts dt {
+  font-size: 13px;
+  color: var(--zen-fg-muted);
+}
+
+.facts dd {
+  margin: 2px 0 0;
 }
 
 .funnel {
   display: flex;
   gap: 24px;
   overflow-x: auto;
-  padding-top: 8px;
 }
 
 .funnelStep {
@@ -227,11 +298,20 @@
   font-weight: 500;
 }
 
-/* Daily charts: two on one row, one per row when narrow. */
-.charts {
+.toolbar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  gap: 8px;
+  grid-template-columns: 240px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 8px 0;
+}
+
+.recordings {
+  margin-inline: -16px;
+}
+
+.recording {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 .warning {
@@ -249,8 +329,17 @@
   font-weight: 500;
 }
 
-@media (max-width: 900px) {
-  .answer {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 767px) {
+  .metricHead {
+    flex-direction: column;
+  }
+
+  .toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .toolbar > .muted {
+    grid-column: 1 / -1;
+    grid-row: 2;
   }
 }

@@ -17,9 +17,11 @@ const day = (date: string) => ({
   day: date,
   revenue: 0,
   newRevenue: 0,
+  renewalRevenue: 0,
   starsRevenue: 0,
   payments: 0,
   repeatPayments: 0,
+  renewalPayments: 0,
   payers: 0,
   registrations: 0,
   generations: 0,
@@ -111,9 +113,9 @@ test.each<PikmeView>([
   respond(() => Promise.resolve(emptyReport));
   const { container } = open(view);
   const loaded = {
-    summary: text.signupsBySource,
+    summary: text.churn,
     revenue: text.byProduct,
-    subscriptions: text.subscriptionGrowth,
+    subscriptions: text.expiredPerDay,
     users: text.purchaseConversion,
     retention: text.cohortsPaying,
     sources: text.bySource,
@@ -122,6 +124,36 @@ test.each<PikmeView>([
 
   expect((await screen.findAllByText(loaded)).length).toBeGreaterThan(0);
   expect(container.textContent).not.toMatch(/NaN|Infinity|undefined/);
+});
+
+test('revenue is split into renewals, top-ups and first payments', async () => {
+  const daily = [
+    {
+      ...day('2026-07-01'),
+      revenue: 1000,
+      newRevenue: 200,
+      renewalRevenue: 500,
+      payments: 6,
+      repeatPayments: 4,
+      renewalPayments: 1,
+    },
+    day('2026-07-02'),
+  ];
+  respond(() =>
+    Promise.resolve({ ...emptyReport, daily, totals: { ...emptyReport.totals, revenue: 1000 } }),
+  );
+  const { user } = open('revenue');
+
+  const chip = (name: string) => screen.findByRole('button', { name: new RegExp(`^${name}`) });
+
+  expect(await chip(text.renewals)).toHaveTextContent('50%');
+  expect(await chip(text.topups)).toHaveTextContent('30%');
+  expect(await chip(text.newBuyers)).toHaveTextContent('20%');
+
+  // Switched off, a part leaves the total the shares are counted from.
+  await user.click(await chip(text.renewals));
+  expect(await chip(text.renewals)).toHaveAttribute('aria-pressed', 'false');
+  expect(await chip(text.topups)).toHaveTextContent('60%');
 });
 
 test('the summary asks up to the end of today, so the server cache can hit', async () => {

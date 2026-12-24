@@ -316,7 +316,14 @@ export interface SessionDataValue {
   createdAt: Date | string;
 }
 
+export interface RealtimeSummary {
+  minutes: { t: string; y: number }[];
+  names: { name: string; y: number }[];
+  paths: { name: string; y: number }[];
+}
+
 export interface RealtimeData {
+  summary: RealtimeSummary;
   countries: Record<string, number>;
   events: RealtimeEvent[];
   referrers: Record<string, number>;

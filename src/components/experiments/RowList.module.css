@@ -32,7 +32,30 @@
 }
 
 .experiment {
-  grid-template-columns: minmax(0, 1fr) 190px 88px 116px;
+  grid-template-columns: minmax(0, 1.6fr) 120px 88px 100px minmax(0, 1.3fr);
+}
+
+/* The names of the columns above the rows. */
+.columns {
+  display: grid;
+  gap: 24px;
+  padding: 10px 16px 8px;
+  font-size: 13px;
+  color: var(--zen-fg-muted);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.nothing {
+  margin: 0;
+  padding: 18px 16px;
+  color: var(--zen-fg-muted);
 }
 
 .flag {
@@ -50,19 +73,6 @@
 .muted {
   color: var(--zen-fg-muted);
   line-height: 1.45;
-}
-
-.clamp {
-  display: -webkit-box;
-  max-width: 68ch;
-  margin-top: 3px;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-.end {
-  justify-self: end;
 }
 
 .actions {
@@ -101,18 +111,13 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .experiment > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .experiment > .variations {
+  .columns,
+  .experiment > .optional {
     display: none;
   }
 
-  .experiment > .end {
-    justify-self: start;
-    grid-column: 1;
-    grid-row: 2;
+  .experiment > .result {
+    grid-column: 1 / -1;
   }
 
   .flag > .actions {

@@ -1,13 +1,17 @@
 'use client';
-import { type PointerEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useElementWidth } from '@/components/hooks/useElementWidth';
 import { useLocale } from '@/components/hooks/useLocale';
 import plot from './Plot.module.css';
 import styles from './StackedBars.module.css';
 
-// Daily stacked bars: hover a day for its values, drag the strip under the plot
-// to pick the visible days, and click the legend to hide a series. Color follows the series' position in `series`, so
-// hiding one never repaints the others; `other: true` is the neutral gray.
+// Parts of a total over time, stacked in columns that touch each other, so the
+// shape of the period reads at once. Hover a column for its values, drag the
+// strip under the plot to pick the visible days, and switch parts on and off
+// with the chips below, which also carry the sums of the visible days. Color
+// follows the position in `series`, so hiding a part never repaints the others;
+// `other: true` is the neutral gray. `days` are calendar days ("2026-10-05")
+// or, for shorter steps, local times ("2026-10-05T14:30").
 
 export interface BarSeries {
   key: string;
@@ -17,24 +21,24 @@ export interface BarSeries {
 }
 
 const PAD_TOP = 18;
-const PLOT_HEIGHT = 208;
+const PLOT_HEIGHT = 260;
 const AXIS_HEIGHT = 26;
-const NAV_HEIGHT = 36;
+const NAV_HEIGHT = 52;
 const HANDLE = 4;
-// Slim bars with air between them, however short the range is.
-const BAR_SHARE = 0.58;
-const MAX_BAR = 16;
-// Surface showing between the parts of one bar.
-const PART_GAP = 2;
+// A column never takes more than this part of the plot, for one-day ranges.
+const MAX_BAR_SHARE = 0.25;
+const PALETTE = 5;
 const MIN_DAYS = 7;
 // Ranges up to this many days show whole, longer ones get the navigator.
 const NAVIGATOR_FROM = 45;
 const DEFAULT_WINDOW = 30;
 
-const seriesColor = (series: BarSeries, index: number) =>
-  series.other ? 'var(--series-rest)' : `var(--series-${(index % 5) + 1})`;
+const slotOf = (series: BarSeries, index: number) =>
+  series.other ? 'rest' : `${(index % PALETTE) + 1}`;
 
-const asDate = (day: string) => new Date(`${day}T00:00:00`);
+const isTime = (day: string | undefined) => !!day?.includes('T');
+const asDate = (day: string) => new Date(isTime(day) ? day : `${day}T00:00:00`);
+const TIME = { hour: '2-digit', minute: '2-digit' } as const;
 
 // A rounded top close to the highest bar, so the plot is not half empty.
 // Small counts stay on whole numbers (an even top keeps the middle line whole).
@@ -49,17 +53,13 @@ function niceMax(value: number) {
   );
 }
 
-// Rounded on top, square where it stands on the axis or on another part.
-function barPath(x: number, y: number, width: number, height: number, round: boolean) {
-  const r = round ? Math.min(width / 2, height, 5) : 0;
-  return `M${x},${y + height}V${y + r}Q${x},${y} ${x + r},${y}H${x + width - r}Q${x + width},${y} ${x + width},${y + r}V${y + height}Z`;
-}
-
-function Bars({
+// Edges sit on whole pixels, so no seam shows between neighbours.
+function Columns({
   days,
   series,
   colors,
   width,
+  height,
   max,
   dimmed,
 }: {
@@ -67,37 +67,35 @@ function Bars({
   series: BarSeries[];
   colors: string[];
   width: number;
+  height: number;
   max: number;
-  dimmed: number | null;
+  dimmed?: number | null;
 }) {
   const slot = width / days.length;
-  const bar = Math.min(Math.max(slot * BAR_SHARE, 0.5), MAX_BAR);
+  const inset = Math.max(0, (slot - width * MAX_BAR_SHARE) / 2);
+
   return (
-    <g>
+    <g shapeRendering="crispEdges">
       {days.map((day, column) => {
-        const parts = series
-          .map((item, row) => ({ key: item.key, value: item.values[day] ?? 0, color: colors[row] }))
-          .filter(part => part.value > 0);
-        let top = PLOT_HEIGHT;
+        const left = Math.round(column * slot + inset);
+        const right = Math.round((column + 1) * slot - inset);
+        let sum = 0;
         return (
-          <g key={day} opacity={dimmed != null && dimmed !== column ? 0.35 : 1}>
-            {parts.map((part, index) => {
-              const size = (part.value / max) * PLOT_HEIGHT;
-              top -= size;
-              const gap = index > 0 && size > PART_GAP + 1 ? PART_GAP : 0;
-              return (
-                <path
-                  key={part.key}
-                  d={barPath(
-                    column * slot + (slot - bar) / 2,
-                    top,
-                    bar,
-                    size - gap,
-                    index === parts.length - 1,
-                  )}
-                  fill={part.color}
+          <g key={day} opacity={dimmed != null && dimmed !== column ? 0.45 : 1}>
+            {series.map((item, row) => {
+              const bottom = height - (sum / max) * height;
+              sum += item.values[day] ?? 0;
+              const top = height - (sum / max) * height;
+              return bottom > top ? (
+                <rect
+                  key={item.key}
+                  x={left}
+                  y={top}
+                  width={Math.max(right - left, 1)}
+                  height={bottom - top}
+                  fill={colors[row]}
                 />
-              );
+              ) : null;
             })}
           </g>
         );
@@ -112,6 +110,9 @@ export function StackedBars({
   series,
   format,
   totalLabel,
+  subtitle,
+  timeZone,
+  actions,
 }: {
   title: string;
   days: string[];
@@ -119,11 +120,18 @@ export function StackedBars({
   format: (value: number) => string;
   // Shown as the last tooltip row when more than one series is visible.
   totalLabel?: string;
+  // In place of the visible range under the title.
+  subtitle?: string;
+  // For times: the zone to show them in, the browser's by default.
+  timeZone?: string;
+  // At the top right.
+  actions?: ReactNode;
 }) {
   const { locale } = useLocale();
   const [plotRef, width] = useElementWidth();
   const total = days.length;
-  const hasNavigator = total >= NAVIGATOR_FROM;
+  const timed = isTime(days[0]);
+  const hasNavigator = !timed && total >= NAVIGATOR_FROM;
   const [range, setRange] = useState<[number, number]>([0, total]);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [hover, setHover] = useState<number | null>(null);
@@ -135,34 +143,37 @@ export function StackedBars({
     setRange(hasNavigator ? [Math.max(total - DEFAULT_WINDOW, 0), total] : [0, total]);
   }, [total, hasNavigator, firstDay]);
 
-  const colors = series.map(seriesColor);
+  const [start, end] = range;
+  const colors = series.map((item, index) => `var(--stack-${slotOf(item, index)})`);
   const visible = series.filter(item => !hidden.has(item.key));
   const visibleColors = colors.filter((_, index) => !hidden.has(series[index].key));
-  const [start, end] = range;
   const shown = useMemo(
     () => Array.from({ length: Math.max(Math.min(end, total) - start, 0) }, (_, i) => start + i),
     [start, end, total],
   );
   const all = useMemo(() => Array.from({ length: total }, (_, i) => i), [total]);
   const stackOf = (day: number) => visible.reduce((sum, item) => sum + (item.values[day] ?? 0), 0);
+  const sumOf = (item: BarSeries) => shown.reduce((sum, day) => sum + (item.values[day] ?? 0), 0);
+  const shownTotal = visible.reduce((sum, item) => sum + sumOf(item), 0);
   const max = niceMax(Math.max(0, ...shown.map(stackOf)));
   const navMax = Math.max(1, ...all.map(stackOf));
 
   const dayLabel = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' });
+  const tickLabel = timed ? new Intl.DateTimeFormat(locale, { ...TIME, timeZone }) : dayLabel;
   const yearDay = new Intl.DateTimeFormat(locale, {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
   });
-  const fullDay = new Intl.DateTimeFormat(locale, {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const rangeLabel = shown.length
-    ? `${dayLabel.format(asDate(days[shown[0]]))} – ${yearDay.format(asDate(days[shown.at(-1)]))}`
-    : '';
+  const fullDay = new Intl.DateTimeFormat(
+    locale,
+    timed
+      ? { day: 'numeric', month: 'short', ...TIME, timeZone }
+      : { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' },
+  );
+  const rangeLabel =
+    subtitle ??
+    (shown.length ? yearDay.formatRange(asDate(days[shown[0]]), asDate(days[shown.at(-1)])) : '');
 
   // Y-axis labels get their own gutter on the left, right-aligned, so they
   // never sit on top of the bars; the plot and the navigator start after it.
@@ -242,24 +253,9 @@ export function StackedBars({
       <div className={plot.head}>
         <div>
           <h2 className={plot.title}>{title}</h2>
-          <div className={plot.range}>{rangeLabel}</div>
+          {rangeLabel && <div className={plot.range}>{rangeLabel}</div>}
         </div>
-        {series.length > 1 && (
-          <div className={plot.legend}>
-            {series.map((item, index) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`${styles.toggle} ${hidden.has(item.key) ? styles.off : ''}`}
-                aria-pressed={!hidden.has(item.key)}
-                onClick={() => toggle(item.key)}
-              >
-                <span className={plot.swatch} style={{ background: colors[index] }} />
-                {item.name}
-              </button>
-            ))}
-          </div>
-        )}
+        {actions}
       </div>
 
       <div
@@ -288,20 +284,22 @@ export function StackedBars({
               </text>
             ))}
             <g transform={`translate(${gutter}, ${PAD_TOP})`}>
-              {yTicks.map(value => {
-                const y = PLOT_HEIGHT - (value / max) * PLOT_HEIGHT;
-                return (
-                  <line key={value} x1={0} x2={plotWidth} y1={y} y2={y} stroke="var(--grid)" />
-                );
-              })}
-              <Bars
+              <Columns
                 days={shown}
                 series={visible}
                 colors={visibleColors}
                 width={plotWidth}
+                height={PLOT_HEIGHT}
                 max={max}
                 dimmed={hover}
               />
+              {/* Over the columns, which leave no gaps to see the lines through. */}
+              {yTicks.map(value => {
+                const y = PLOT_HEIGHT - (value / max) * PLOT_HEIGHT;
+                return (
+                  <line key={value} x1={0} x2={plotWidth} y1={y} y2={y} stroke="var(--grid-over)" />
+                );
+              })}
               {tickColumns.map((column, index) => (
                 <text
                   key={column}
@@ -312,7 +310,7 @@ export function StackedBars({
                     index === 0 ? 'start' : index === tickColumns.length - 1 ? 'end' : 'middle'
                   }
                 >
-                  {dayLabel.format(asDate(days[shown[column]]))}
+                  {tickLabel.format(asDate(days[shown[column]]))}
                 </text>
               ))}
             </g>
@@ -358,39 +356,70 @@ export function StackedBars({
           onPointerCancel={onNavUp}
         >
           <svg width={plotWidth} height={NAV_HEIGHT} aria-hidden>
-            <rect
-              x={start * navSlot}
-              width={Math.max((end - start) * navSlot, 0)}
+            <Columns
+              days={all}
+              series={visible}
+              colors={visibleColors}
+              width={plotWidth}
               height={NAV_HEIGHT}
-              rx={10}
-              fill="var(--on-block-hover)"
+              max={navMax * 1.15}
             />
-            {all.map(day => {
-              const size = (stackOf(day) / navMax) * (NAV_HEIGHT - 12);
-              return (
-                <rect
-                  key={day}
-                  x={(day + 0.5) * navSlot - Math.min(navSlot * 0.3, 3)}
-                  y={NAV_HEIGHT - 6 - size}
-                  width={Math.min(navSlot * 0.6, 6)}
-                  height={size}
-                  fill={day >= start && day < end ? 'var(--zen-fg-muted)' : 'var(--series-rest)'}
-                  opacity={day >= start && day < end ? 1 : 0.6}
-                />
-              );
-            })}
+            {[
+              [0, start * navSlot],
+              [end * navSlot, plotWidth],
+            ].map(([from, to], index) => (
+              <rect
+                key={index}
+                className={styles.veil}
+                x={from}
+                width={Math.max(to - from, 0)}
+                height={NAV_HEIGHT}
+              />
+            ))}
             {[start * navSlot + 2, end * navSlot - HANDLE - 2].map((x, index) => (
               <rect
                 key={index}
                 x={x}
-                y={NAV_HEIGHT / 2 - 8}
+                y={NAV_HEIGHT / 2 - 10}
                 width={HANDLE}
-                height={16}
+                height={20}
                 rx={2}
                 fill="var(--zen-fg)"
               />
             ))}
           </svg>
+        </div>
+      )}
+
+      {series.length > 1 && (
+        <div className={styles.chips}>
+          {series.map((item, index) => {
+            const isOn = !hidden.has(item.key);
+            const slotName = slotOf(item, index);
+            return (
+              <button
+                key={item.key}
+                type="button"
+                className={styles.chip}
+                aria-pressed={isOn}
+                style={
+                  isOn
+                    ? { background: colors[index], color: `var(--stack-${slotName}-ink)` }
+                    : undefined
+                }
+                onClick={() => toggle(item.key)}
+              >
+                <span className={styles.check} aria-hidden>
+                  {isOn && '✓'}
+                </span>
+                <span className={styles.name}>{item.name}</span>
+                <b>{format(sumOf(item))}</b>
+                {isOn && shownTotal > 0 && (
+                  <span>{`${Math.round((sumOf(item) / shownTotal) * 100)}%`}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>

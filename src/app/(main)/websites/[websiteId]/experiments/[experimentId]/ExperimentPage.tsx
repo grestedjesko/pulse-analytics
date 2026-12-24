@@ -7,12 +7,14 @@ import { useExperimentQuery, useExperimentText } from '@/components/experiments/
 import { StatusBadge } from '@/components/experiments/StatusBadge';
 import { useLocale, useUpdateQuery } from '@/components/hooks';
 import { DialogButton } from '@/components/input/DialogButton';
-import { formatFlagValue } from '@/lib/experiments/values';
+import { FilterButtons } from '@/components/input/FilterButtons';
 import { ExperimentEditForm, type ExperimentRecord } from '../ExperimentEditForm';
 import { useDaysRunning } from '../ExperimentsPage';
 import { ExperimentResults } from './ExperimentResults';
 import styles from './ExperimentResults.module.css';
 import { FinishExperimentForm } from './FinishExperimentForm';
+import { Recordings } from './Recordings';
+import { Variations } from './Variations';
 
 function StatusActions({
   websiteId,
@@ -35,6 +37,11 @@ function StatusActions({
   return (
     <Column gap="2">
       <Row gap="2" wrap="wrap">
+        <DialogButton label={text.edit} title={experiment.name} width="920px">
+          {({ close }) => (
+            <ExperimentEditForm websiteId={websiteId} experiment={experiment} onClose={close} />
+          )}
+        </DialogButton>
         {status === 'draft' && (
           <Button variant="primary" isDisabled={isPending} onPress={() => change('running')}>
             {text.start}
@@ -46,19 +53,14 @@ function StatusActions({
           </Button>
         )}
         {status === 'paused' && (
-          <Button variant="primary" isDisabled={isPending} onPress={() => change('running')}>
+          <Button isDisabled={isPending} onPress={() => change('running')}>
             {text.resume}
           </Button>
         )}
-        <DialogButton label={text.edit} title={experiment.name} width="920px">
-          {({ close }) => (
-            <ExperimentEditForm websiteId={websiteId} experiment={experiment} onClose={close} />
-          )}
-        </DialogButton>
         {(status === 'running' || status === 'paused') && (
           <DialogButton
             variant="primary"
-            label={text.finishExperiment}
+            label={text.complete}
             title={text.finishExperiment}
             width="520px"
           >
@@ -78,6 +80,8 @@ function StatusActions({
   );
 }
 
+const TABS = ['metrics', 'variations', 'recordings'] as const;
+
 export function ExperimentPage({
   websiteId,
   experimentId,
@@ -89,6 +93,7 @@ export function ExperimentPage({
   const { data: experiment, isLoading, error } = useExperimentQuery(websiteId, experimentId);
   // Held here: reloading the experiment unmounts the results below.
   const [refresh, setRefresh] = useState(0);
+  const [tab, setTab] = useState<string>('metrics');
   const { locale } = useLocale();
   const formatDays = useDaysRunning();
   const formatDay = (value: string) =>
@@ -106,45 +111,38 @@ export function ExperimentPage({
           </PageTitle>
           <div className={styles.meta}>
             <StatusBadge status={experiment.status} />
+            {experiment.status === 'completed' && (
+              <strong>
+                {experiment.winner
+                  ? `${text.winner}: ${winner?.name ?? experiment.winner}`
+                  : text.finishNoWinner}
+              </strong>
+            )}
             {formatDays(experiment) && <span>{formatDays(experiment)}</span>}
             {experiment.startedAt && (
               <span>
-                {text.started}: {formatDay(experiment.startedAt)}
+                {experiment.endedAt
+                  ? `${formatDay(experiment.startedAt)} – ${formatDay(experiment.endedAt)}`
+                  : `${text.started}: ${formatDay(experiment.startedAt)}`}
               </span>
             )}
-            {experiment.endedAt && (
-              <span>
-                {text.ended}: {formatDay(experiment.endedAt)}
-              </span>
-            )}
-            <span>
-              {text.flag}: {experiment.flag?.key}
-            </span>
-            {experiment.key !== experiment.flag?.key && (
-              <span>
-                {text.key}: {experiment.key}
-              </span>
-            )}
-            {experiment.winner && (
-              <strong>
-                {text.winner}: {winner?.name ?? experiment.winner}
-              </strong>
-            )}
-            {winner && (
-              <span>
-                {text.rolledOut}: {formatFlagValue(winner.value)}
-              </span>
-            )}
-            {experiment.status === 'completed' && !experiment.winner && (
-              <strong>{text.finishNoWinner}</strong>
-            )}
+            <span>{`${text.flag}: ${experiment.flag?.key ?? experiment.key}`}</span>
           </div>
-          <ExperimentResults
-            websiteId={websiteId}
-            experiment={experiment}
-            refresh={refresh}
-            onRefresh={setRefresh}
+          <FilterButtons
+            items={TABS.map(id => ({ id, label: text[id] }))}
+            value={tab}
+            onChange={setTab}
           />
+          {tab === 'metrics' && (
+            <ExperimentResults
+              websiteId={websiteId}
+              experiment={experiment}
+              refresh={refresh}
+              onRefresh={setRefresh}
+            />
+          )}
+          {tab === 'variations' && <Variations experiment={experiment} />}
+          {tab === 'recordings' && <Recordings websiteId={websiteId} experiment={experiment} />}
         </Column>
       )}
     </LoadingPanel>

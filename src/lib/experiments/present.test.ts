@@ -4,9 +4,11 @@ import {
   buildMetricViews,
   dimensionValues,
   formatChance,
+  formatUplift,
   hasSampleRatioMismatch,
   rolledOutBy,
   SRM_THRESHOLD,
+  summarizeSnapshot,
 } from './present';
 import { parseStatsResponse } from './stats';
 
@@ -207,5 +209,57 @@ describe('rolledOutBy', () => {
     expect(rolledOutBy({ ...flag, rollout: { value: 'new', percent: 10 } })).toBeUndefined();
     expect(rolledOutBy({ ...flag, rollout: { value: 'old', percent: 100 } })).toBeUndefined();
     expect(rolledOutBy({ ...flag, experiments: [{ ...finished, winner: null }] })).toBeUndefined();
+  });
+});
+
+describe('formatUplift', () => {
+  test('signs the change and has a dash for none', () => {
+    expect([null, 0, 0.1234, -0.09].map(formatUplift)).toEqual(['—', '0.0%', '+12.3%', '-9.0%']);
+  });
+});
+
+describe('summarizeSnapshot', () => {
+  const experiment = {
+    variations: [
+      { key: 'control', name: 'Control' },
+      { key: 'b', name: 'B' },
+      { key: 'c', name: '' },
+    ],
+    metrics: [{ id: 'paid', name: 'Paid', type: 'event', role: 'primary', event: 'paid' }],
+  } as unknown as Parameters<typeof summarizeSnapshot>[0];
+  const snapshot = (chances: number[]) => ({
+    exposures: { variations: { control: 100, b: 90, c: 110 } },
+    results: [
+      {
+        metricId: 'paid',
+        error: null,
+        dimensions: [
+          {
+            dimension: '',
+            srm: 0.5,
+            variations: [{}, ...chances.map(chanceToWin => ({ chanceToWin, uplift: 0.1 }))],
+          },
+        ],
+      },
+    ],
+  });
+
+  test('takes the challenger closest to winning', () => {
+    expect(summarizeSnapshot(experiment, snapshot([0.4, 0.97]))).toEqual({
+      participants: 300,
+      best: { name: 'c', uplift: 0.1, chanceToWin: 0.97, leads: true },
+    });
+    expect(summarizeSnapshot(experiment, snapshot([0.4, 0.2]))?.best).toMatchObject({
+      name: 'B',
+      leads: false,
+    });
+  });
+
+  test('without a snapshot or without results there is nothing to say', () => {
+    expect(summarizeSnapshot(experiment, undefined)).toBeNull();
+    expect(summarizeSnapshot(experiment, { exposures: { variations: {} }, results: [] })).toEqual({
+      participants: 0,
+      best: null,
+    });
   });
 });

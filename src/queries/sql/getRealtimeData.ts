@@ -1,5 +1,6 @@
 import type { QueryFilters, RealtimeActivity, RealtimeData, RealtimeEvent } from '@/lib/types';
 import { getRealtimeActivity } from '@/queries/sql/getRealtimeActivity';
+import { getRealtimeSummary } from '@/queries/sql/getRealtimeSummary';
 import { getPageviewStats } from '@/queries/sql/pageviews/getPageviewStats';
 import { getSessionStats } from '@/queries/sql/sessions/getSessionStats';
 
@@ -17,10 +18,11 @@ export async function getRealtimeData(
   websiteId: string,
   filters: QueryFilters,
 ): Promise<RealtimeData> {
-  const [activity, pageviews, sessions] = await Promise.all([
+  const [activity, pageviews, sessions, summary] = await Promise.all([
     getRealtimeActivity(websiteId, filters),
     getPageviewStats(websiteId, filters),
     getSessionStats(websiteId, filters),
+    getRealtimeSummary(websiteId, filters),
   ]);
 
   const uniques = new Set();
@@ -75,6 +77,7 @@ export async function getRealtimeData(
       events: activity.filter(e => e.eventName).length,
       countries: Object.keys(countries).length,
     },
+    summary,
     timestamp: Date.now(),
   };
 }

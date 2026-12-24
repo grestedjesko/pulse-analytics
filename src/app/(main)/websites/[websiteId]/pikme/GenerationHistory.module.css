@@ -1,0 +1,33 @@
+.filters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr);
+  gap: 8px;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.table > * {
+  min-width: 940px;
+}
+
+.table td {
+  font-variant-numeric: tabular-nums;
+}
+
+.table td span {
+  align-self: center;
+}
+
+.empty {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--zen-fg-muted);
+}
+
+@media (max-width: 900px) {
+  .filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

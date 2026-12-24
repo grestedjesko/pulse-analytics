@@ -80,13 +80,23 @@ export function useVariationRecordingsQuery(
   });
 }
 
-export function useExperimentDailyQuery(websiteId: string, experimentId: string, timezone: string) {
+// Without `metric` the server takes the primary one.
+export function useExperimentDailyQuery(
+  websiteId: string,
+  experimentId: string,
+  timezone: string,
+  metric?: string,
+) {
   const { get, useQuery } = useApi();
   const { modified } = useModified('experiments');
 
   return useQuery({
-    queryKey: ['website:experiment:daily', { websiteId, experimentId, timezone, modified }],
-    queryFn: () => get(`/websites/${websiteId}/experiments/${experimentId}/daily`, { timezone }),
+    queryKey: ['website:experiment:daily', { websiteId, experimentId, timezone, metric, modified }],
+    queryFn: () =>
+      get(`/websites/${websiteId}/experiments/${experimentId}/daily`, {
+        timezone,
+        ...(metric && { metric }),
+      }),
     enabled: !!websiteId && !!experimentId,
   });
 }

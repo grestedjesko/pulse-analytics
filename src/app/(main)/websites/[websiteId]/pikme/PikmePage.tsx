@@ -1,15 +1,18 @@
 'use client';
 import { Column, DataColumn, Grid, Text } from '@umami/react-zen';
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { type BarSeries, StackedBars } from '@/components/charts/StackedBars';
+import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
 import { Panel } from '@/components/common/Panel';
 import { useExperimentText } from '@/components/experiments/hooks';
+import { useNavigation } from '@/components/hooks';
 import { useApi } from '@/components/hooks/useApi';
 import type { ExperimentText } from '@/lib/experiments/messages';
 import { OTHER_KEY } from '@/queries/sql/business/constants';
 import type { BusinessReport, StackSeries } from '@/queries/sql/business/getBusinessReport';
 import { Audience } from './Audience';
+import { GenerationHistory } from './GenerationHistory';
 import { PageBar } from './PageBar';
 import {
   Cohorts,
@@ -24,6 +27,7 @@ import {
   Table,
   usd,
 } from './parts';
+import styles from './pikme.module.css';
 import { usePeriod } from './usePeriod';
 
 // PIKME pages: one report from the app database (/business, cached for five
@@ -42,7 +46,7 @@ export type PikmeView =
   | 'sources'
   | 'generations';
 
-type ViewProps = { report: BusinessReport; text: ExperimentText };
+type ViewProps = { report: BusinessReport; text: ExperimentText; websiteId: string };
 
 const SUMMARY_DAYS = 120;
 const PERIOD = 30;
@@ -74,100 +78,183 @@ function stackSeries(stacks: StackSeries[], text: ExperimentText): BarSeries[] {
   }));
 }
 
-// Two charts per row on wide screens; `wide` takes a whole row, and so does a
-// last chart left alone in its row.
-function Charts({
-  children,
-  wide = [],
-}: {
-  children: ReactElement | ReactElement[];
-  wide?: number[];
-}) {
-  const list = Array.isArray(children) ? children : [children];
-  let column = 0;
+// Two charts per row on wide screens; the odd one out goes first and takes a
+// whole row.
+function Charts({ children }: { children: ReactElement[] }) {
   return (
     <Grid columns={{ base: 'minmax(0, 1fr)', xl: 'repeat(2, minmax(0, 1fr))' }} gap="2">
-      {list.map((chart, index) => {
-        const alone = column === 0 && index === list.length - 1;
-        const full = wide.includes(index) || alone;
-        column = full ? 0 : (column + 1) % 2;
-        return (
-          <div key={index} style={{ display: 'grid', gridColumn: full ? '1 / -1' : undefined }}>
-            <Panel height="100%">{chart}</Panel>
-          </div>
-        );
-      })}
+      {children.map((chart, index) => (
+        <div
+          key={index}
+          style={{
+            display: 'grid',
+            gridColumn: index === 0 && children.length % 2 ? '1 / -1' : undefined,
+          }}
+        >
+          <Panel height="100%">{chart}</Panel>
+        </div>
+      ))}
     </Grid>
   );
 }
 
 // Charts shared by the summary and the topic pages.
+type ChartProps = ViewProps & { actions?: ReactNode };
+
+const daysOf = (report: BusinessReport) => report.daily.map(row => row.day);
+
 const charts = {
-  sources: ({ report, text }: ViewProps) => (
-    <StackedBars
-      title={text.signupsBySource}
-      days={report.daily.map(row => row.day)}
-      series={stackSeries(report.stacks.sources, text)}
+  sources: ({ report, text, actions }: ChartProps) => (
+    <Parts
+      title={text.signups}
+      report={report}
+      text={text}
+      parts={stackSeries(report.stacks.sources, text)}
       format={count}
-      totalLabel={text.total}
+      actions={actions}
     />
   ),
-  models: ({ report, text }: ViewProps) => (
-    <StackedBars
-      title={text.generationsByModel}
-      days={report.daily.map(row => row.day)}
-      series={stackSeries(report.stacks.models, text)}
+  models: ({ report, text, actions }: ChartProps) => (
+    <Parts
+      title={text.generationsTitle}
+      report={report}
+      text={text}
+      parts={stackSeries(report.stacks.models, text)}
       format={count}
-      totalLabel={text.total}
+      actions={actions}
     />
   ),
-  revenue: ({ report, text }: ViewProps) => (
-    <StackedBars
-      title={text.revenueNewRepeat}
-      days={report.daily.map(row => row.day)}
-      series={[
-        { key: 'new', name: text.newBuyers, values: report.daily.map(row => row.newRevenue) },
-        {
-          key: 'repeat',
-          name: text.repeatBuyers,
-          values: report.daily.map(row => row.revenue - row.newRevenue),
-        },
-      ]}
+  revenue: ({ report, text, actions }: ChartProps) => (
+    <Parts
+      title={text.revenue}
+      report={report}
+      text={text}
+      parts={revenueParts(report, text)}
       format={money}
-      totalLabel={text.total}
+      actions={actions}
     />
   ),
-  growth: ({ report, text }: ViewProps) => (
-    <StackedBars
-      title={text.subscriptionGrowth}
-      days={report.daily.map(row => row.day)}
-      series={[
-        {
-          key: 'new',
-          name: text.newSubscriptions,
-          values: report.daily.map(row => row.newSubscriptions),
-        },
-      ]}
-      format={count}
+  active: ({ report, text, actions }: ChartProps) => (
+    <SingleBars
+      title={text.subscriptionsPerDay}
+      report={report}
+      pick={row => row.subscriptionsAtStart}
+      actions={actions}
     />
   ),
-  churn: ({ report, text }: ViewProps) => (
-    <StackedBars
-      title={text.churn}
-      days={report.daily.map(row => row.day)}
-      series={[
-        {
-          key: 'expired',
-          name: text.expiredSubscriptions,
-          values: report.daily.map(row => row.churnedSubscriptions),
-        },
-      ]}
-      format={count}
+  growth: ({ report, text, actions }: ChartProps) => (
+    <SingleBars
+      title={text.newSubscriptions}
+      report={report}
+      pick={row => row.newSubscriptions}
+      actions={actions}
+    />
+  ),
+  churn: ({ report, text, actions }: ChartProps) => (
+    <SingleBars
+      title={text.expiredPerDay}
+      report={report}
+      pick={row => row.churnedSubscriptions}
+      actions={actions}
     />
   ),
 };
 
-function Summary({ report, text }: ViewProps) {
+function Parts({
+  title,
+  report,
+  text,
+  parts,
+  format,
+  actions,
+}: {
+  title: string;
+  report: BusinessReport;
+  text: ExperimentText;
+  parts: BarSeries[];
+  format: (value: number) => string;
+  actions?: ReactNode;
+}) {
+  if (!parts.some(part => part.values.some(value => value > 0))) {
+    return <Text color="muted">{`${title}: ${text.noDataForPeriod}`}</Text>;
+  }
+
+  return (
+    <StackedBars
+      title={title}
+      days={daysOf(report)}
+      series={parts}
+      format={format}
+      totalLabel={text.total}
+      actions={actions}
+    />
+  );
+}
+
+function SingleBars({
+  title,
+  report,
+  pick,
+  format = count,
+  actions,
+}: {
+  title: string;
+  report: BusinessReport;
+  pick: (row: BusinessReport['daily'][number]) => number;
+  format?: (value: number) => string;
+  actions?: ReactNode;
+}) {
+  return (
+    <StackedBars
+      title={title}
+      days={daysOf(report)}
+      series={[{ key: 'value', name: title, values: report.daily.map(pick) }]}
+      format={format}
+      actions={actions}
+    />
+  );
+}
+
+// Subscription renewals, repeat payments made by hand and first payments.
+function revenueParts({ daily }: BusinessReport, text: ExperimentText) {
+  return [
+    {
+      key: 'renewals',
+      name: text.renewals,
+      values: daily.map(row => row.renewalRevenue),
+      payments: sum(daily, row => row.renewalPayments),
+    },
+    {
+      key: 'topups',
+      name: text.topups,
+      values: daily.map(row => Math.max(0, row.revenue - row.newRevenue - row.renewalRevenue)),
+      payments: sum(daily, row => row.repeatPayments - row.renewalPayments),
+    },
+    {
+      key: 'new',
+      name: text.newBuyers,
+      values: daily.map(row => row.newRevenue),
+      payments: sum(daily, row => row.payments - row.repeatPayments),
+    },
+  ];
+}
+
+const SUMMARY_METRICS = [
+  'revenue',
+  'registrations',
+  'generations',
+  'subscriptions',
+  'churn',
+] as const;
+type SummaryMetric = (typeof SUMMARY_METRICS)[number];
+
+// The tiles are the menu of the page: one picks the chart below. The choice is
+// kept in the URL (?metric=), so a link opens the same chart.
+function Summary({ report, text, websiteId }: ViewProps) {
+  const { query, router, updateParams, renderUrl } = useNavigation();
+  const picked: SummaryMetric = SUMMARY_METRICS.includes(query.metric as SummaryMetric)
+    ? (query.metric as SummaryMetric)
+    : 'revenue';
   const { daily, totals } = report;
   const last = daily.slice(-PERIOD);
   const previous = daily.slice(-2 * PERIOD, -PERIOD);
@@ -178,65 +265,75 @@ function Summary({ report, text }: ViewProps) {
           days[0].subscriptionsAtStart,
         )
       : null;
-  const totalOf = (days: typeof daily, pick: (row: (typeof daily)[number]) => number) =>
-    sum(days, pick);
-
   const churnChange = pointsChange(churnOf(last), churnOf(previous), text.pp);
+  const totalOf = (pick: (row: (typeof daily)[number]) => number) => ({
+    value: sum(last, pick),
+    change: relativeChange(sum(last, pick), sum(previous, pick)),
+  });
+  const revenue = totalOf(row => row.revenue);
+  const registrations = totalOf(row => row.registrations);
+  const generations = totalOf(row => row.generations);
 
-  const items: Kpi[] = [
-    {
-      label: text.revenue,
-      value: money(totalOf(last, row => row.revenue)),
-      change: relativeChange(
-        totalOf(last, row => row.revenue),
-        totalOf(previous, row => row.revenue),
-      ),
-    },
-    {
+  const tiles: Record<SummaryMetric, Kpi> = {
+    revenue: { label: text.revenue, value: money(revenue.value), change: revenue.change },
+    registrations: {
       label: text.registrations,
-      value: count(totalOf(last, row => row.registrations)),
-      change: relativeChange(
-        totalOf(last, row => row.registrations),
-        totalOf(previous, row => row.registrations),
-      ),
+      value: count(registrations.value),
+      change: registrations.change,
     },
-    {
+    generations: {
       label: text.generations,
-      value: count(totalOf(last, row => row.generations)),
-      change: relativeChange(
-        totalOf(last, row => row.generations),
-        totalOf(previous, row => row.generations),
-      ),
+      value: count(generations.value),
+      change: generations.change,
     },
-    {
+    subscriptions: {
       label: text.activeSubscriptions,
       value: count(totals.activeSubscriptions),
       change: relativeChange(totals.activeSubscriptions, last[0]?.subscriptionsAtStart ?? 0),
     },
-    {
+    churn: {
       label: text.churn,
       value: percent(churnOf(last)),
       change: churnChange && { ...churnChange, reverse: true },
     },
-  ];
+  };
+
+  const more = (path: string) => (
+    <Link
+      className={styles.more}
+      href={renderUrl(`/websites/${websiteId}/${path}`, { metric: undefined })}
+    >
+      {text.moreDetails}
+    </Link>
+  );
+  const props = { report, text, websiteId };
 
   return (
     <>
-      <Kpis items={items} lead />
-      <Charts wide={[0]}>
-        {charts.revenue({ report, text })}
-        {charts.sources({ report, text })}
-        {charts.models({ report, text })}
-        {charts.growth({ report, text })}
-        {charts.churn({ report, text })}
-      </Charts>
+      <Kpis
+        items={SUMMARY_METRICS.map(id => ({
+          ...tiles[id],
+          selected: id === picked,
+          onSelect: () =>
+            router.replace(updateParams({ metric: id === 'revenue' ? undefined : id }), {
+              scroll: false,
+            }),
+        }))}
+      />
+      <Panel>
+        {picked === 'revenue' && charts.revenue({ ...props, actions: more('revenue') })}
+        {picked === 'registrations' && charts.sources({ ...props, actions: more('sources') })}
+        {picked === 'generations' && charts.models({ ...props, actions: more('generations') })}
+        {picked === 'subscriptions' && charts.active({ ...props, actions: more('subscriptions') })}
+        {picked === 'churn' && charts.churn({ ...props, actions: more('subscriptions') })}
+      </Panel>
     </>
   );
 }
 
-function Revenue({ report, text }: ViewProps) {
-  const { totals, daily } = report;
-  const repeats = sum(daily, row => row.repeatPayments);
+function Revenue(props: ViewProps) {
+  const { report, text } = props;
+  const { totals } = report;
 
   return (
     <>
@@ -249,11 +346,34 @@ function Revenue({ report, text }: ViewProps) {
             label: text.arppu,
             value: totals.payers ? money(totals.revenue / totals.payers) : '—',
           },
-          { label: text.repeatPurchases, value: percent(ratio(repeats, totals.payments)) },
         ]}
         note={`${text.starsRevenue}: ${money(totals.starsRevenue)}. ${text.starsRate}: ${report.starsRate.toFixed(2)}${CURRENCY_SYMBOL ? ` ${CURRENCY_SYMBOL}` : ''}`}
       />
-      <Charts>{charts.revenue({ report, text })}</Charts>
+      <Panel>{charts.revenue(props)}</Panel>
+      <Table
+        title={text.revenueParts}
+        description={text.revenuePartsHint}
+        data={revenueParts(report, text).map(part => ({
+          id: part.key,
+          name: part.name,
+          revenue: part.values.reduce((all, value) => all + value, 0),
+          payments: part.payments,
+        }))}
+      >
+        <DataColumn id="name" label={text.type} />
+        <DataColumn id="revenue" label={text.revenue} align="end">
+          {(row: any) => money(row.revenue)}
+        </DataColumn>
+        <DataColumn id="share" label={text.trafficShare} align="end">
+          {(row: any) => percent(ratio(row.revenue, totals.revenue))}
+        </DataColumn>
+        <DataColumn id="payments" label={text.payments} align="end">
+          {(row: any) => count(row.payments)}
+        </DataColumn>
+        <DataColumn id="average" label={text.averagePayment} align="end">
+          {(row: any) => (row.payments ? money(row.revenue / row.payments) : '—')}
+        </DataColumn>
+      </Table>
       <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="2">
         <Table title={text.byProduct} data={report.products}>
           <DataColumn id="product" label={text.product}>
@@ -283,7 +403,8 @@ function Revenue({ report, text }: ViewProps) {
   );
 }
 
-function Subscriptions({ report, text }: ViewProps) {
+function Subscriptions(props: ViewProps) {
+  const { report, text } = props;
   const { daily } = report;
   const churned = sum(daily, row => row.churnedSubscriptions);
 
@@ -300,8 +421,9 @@ function Subscriptions({ report, text }: ViewProps) {
         ]}
       />
       <Charts>
-        {charts.growth({ report, text })}
-        {charts.churn({ report, text })}
+        {charts.active(props)}
+        {charts.growth(props)}
+        {charts.churn(props)}
       </Charts>
     </>
   );
@@ -309,7 +431,6 @@ function Subscriptions({ report, text }: ViewProps) {
 
 function Users({ report, text }: ViewProps) {
   const { totals, daily } = report;
-  const days = daily.map(row => row.day);
   const conversion = ratio(
     sum(daily, row => row.payingActiveUsers),
     sum(daily, row => row.activeUsers),
@@ -325,28 +446,11 @@ function Users({ report, text }: ViewProps) {
         ]}
       />
       <Charts>
-        <StackedBars
-          title={text.activeGenerators}
-          days={days}
-          series={[
-            {
-              key: 'active',
-              name: text.activeGenerators,
-              values: daily.map(row => row.activeUsers),
-            },
-          ]}
-          format={count}
-        />
-        <StackedBars
+        <SingleBars title={text.activeGenerators} report={report} pick={row => row.activeUsers} />
+        <SingleBars
           title={text.purchaseConversion}
-          days={days}
-          series={[
-            {
-              key: 'conversion',
-              name: text.purchaseConversion,
-              values: daily.map(row => ratio(row.payingActiveUsers, row.activeUsers) ?? 0),
-            },
-          ]}
+          report={report}
+          pick={row => ratio(row.payingActiveUsers, row.activeUsers) ?? 0}
           format={asPercent}
         />
       </Charts>
@@ -373,7 +477,9 @@ function Retention({ report, text }: ViewProps) {
   );
 }
 
-function Sources({ report, text }: ViewProps) {
+function Sources(props: ViewProps) {
+  const { report, text } = props;
+
   return (
     <>
       <Kpis
@@ -382,7 +488,7 @@ function Sources({ report, text }: ViewProps) {
           { label: text.adSpend, value: usd(report.totals.adSpendUsd) },
         ]}
       />
-      <Charts>{charts.sources({ report, text })}</Charts>
+      <Panel>{charts.sources(props)}</Panel>
       <Table
         title={text.bySource}
         data={report.sources.map(row => ({ ...row, id: row.source ?? '' }))}
@@ -407,7 +513,8 @@ function Sources({ report, text }: ViewProps) {
   );
 }
 
-function Generations({ report, text }: ViewProps) {
+function Generations(props: ViewProps) {
+  const { report, text, websiteId } = props;
   const { totals } = report;
   const all = totals.generations + totals.failedGenerations;
 
@@ -419,7 +526,12 @@ function Generations({ report, text }: ViewProps) {
           { label: text.apiCost, value: usd(totals.apiCostUsd) },
         ]}
       />
-      <Charts>{charts.models({ report, text })}</Charts>
+      <Panel>{charts.models(props)}</Panel>
+      <GenerationHistory
+        websiteId={websiteId}
+        types={report.generationTypes.map(row => row.type)}
+        models={report.models.map(row => row.model)}
+      />
       <Grid columns={{ base: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }} gap="2">
         <Table title={text.byGenerationType} data={report.generationTypes}>
           <DataColumn id="type" label={text.type} />
@@ -515,7 +627,7 @@ export function PikmePage({ websiteId, view }: { websiteId: string; view: PikmeV
           ) : (
             data?.connected && (
               <Column gap="2">
-                <Body report={data} text={text} />
+                <Body report={data} text={text} websiteId={websiteId} />
               </Column>
             )
           )}

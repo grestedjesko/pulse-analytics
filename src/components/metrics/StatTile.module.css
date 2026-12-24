@@ -35,13 +35,26 @@
   white-space: nowrap;
 }
 
-/* The one number a page wants read first. */
-.lead {
+.button {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--on-block-hover);
+}
+
+/* The tile whose chart is shown below. */
+.selected,
+.selected:hover {
   background: var(--zen-primary);
   color: var(--zen-primary-fg);
 }
 
-.lead .head {
+.selected .head {
   color: color-mix(in srgb, var(--zen-primary-fg) 66%, transparent);
 }
 
@@ -53,13 +66,5 @@
 
   .value {
     font-size: 24px;
-  }
-
-  .lead {
-    grid-column: 1 / -1;
-  }
-
-  .lead .value {
-    font-size: 34px;
   }
 }

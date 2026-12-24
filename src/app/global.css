@@ -47,10 +47,25 @@
   --series-3: #12a594;
   --series-4: #e0a100;
   --series-5: #d6589f;
+  /* Parts stacked into one total, checked the same way, and the text on them. */
+  --stack-1: #2f6ff2;
+  --stack-2: #66b9f6;
+  --stack-3: #5fb83d;
+  --stack-4: #9a5bd6;
+  --stack-5: #f0992b;
+  --stack-rest: var(--series-rest);
+  --stack-1-ink: #ffffff;
+  --stack-2-ink: #10131a;
+  --stack-3-ink: #10131a;
+  --stack-4-ink: #ffffff;
+  --stack-5-ink: #10131a;
+  --stack-rest-ink: #10131a;
   --series-rest: #b4b9c6;
   /* The control group of an experiment: gray, so the challengers stand out. */
   --series-control: #868c9d;
   --grid: #e6e8ed;
+  /* Grid lines drawn on top of filled columns. */
+  --grid-over: rgb(20 22 29 / 0.1);
   --float-shadow: 0 12px 32px rgb(20 22 29 / 0.08);
 }
 
@@ -97,9 +112,17 @@
   --series-3: #1fa08f;
   --series-4: #c18a0a;
   --series-5: #c24f90;
+  --stack-1: #2b63e6;
+  --stack-2: #4fa6e8;
+  --stack-3: #5aa832;
+  --stack-4: #9a5bd6;
+  --stack-5: #c9821a;
+  --stack-rest: var(--series-rest);
+  --stack-rest-ink: #ffffff;
   --series-rest: #5c6271;
   --series-control: #8b91a1;
   --grid: #2a2e38;
+  --grid-over: rgb(255 255 255 / 0.14);
   --float-shadow: 0 12px 32px rgb(0 0 0 / 0.4);
 }
 

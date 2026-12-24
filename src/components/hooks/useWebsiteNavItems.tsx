@@ -17,6 +17,7 @@ export function useWebsiteNavItems(websiteId: string) {
       event: undefined,
       compare: undefined,
       view: undefined,
+      metric: undefined,
       unit: undefined,
       excludeBounce: undefined,
     });

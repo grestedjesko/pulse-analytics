@@ -27,20 +27,22 @@ export interface Kpi {
   value: string;
   // Change against the previous period. `reverse`: growth is bad news (churn).
   change?: { value: number; label: string; reverse?: boolean };
+  selected?: boolean;
+  onSelect?: () => void;
 }
 
-// The headline numbers in one row, in the same order as the charts below. With
-// `lead` the first one is the number to read first.
-export function Kpis({ items, note, lead }: { items: Kpi[]; note?: string; lead?: boolean }) {
+// The headline numbers in one row.
+export function Kpis({ items, note }: { items: Kpi[]; note?: string }) {
   return (
     <div className={styles.kpis}>
       <StatTiles>
-        {items.map(({ label, value, change }, index) => (
+        {items.map(({ label, value, change, selected, onSelect }) => (
           <StatTile
             key={label}
             label={label}
             value={value}
-            lead={lead && index === 0}
+            selected={selected}
+            onSelect={onSelect}
             mark={
               change && (
                 <ChangeLabel value={change.value} reverseColors={change.reverse}>
@@ -58,15 +60,17 @@ export function Kpis({ items, note, lead }: { items: Kpi[]; note?: string; lead?
 
 export function Table({
   title,
+  description,
   data,
   children,
 }: {
   title: string;
+  description?: string;
   data: any[];
   children: ReactNode;
 }) {
   return (
-    <Panel title={title}>
+    <Panel title={title} description={description}>
       <div className={styles.table}>
         <DataTable data={data}>{children}</DataTable>
       </div>

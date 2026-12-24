@@ -1,5 +1,5 @@
 'use client';
-import { Column } from '@umami/react-zen';
+import { Column, SearchField } from '@umami/react-zen';
 import { useState } from 'react';
 import Link from '@/components/common/Link';
 import { LoadingPanel } from '@/components/common/LoadingPanel';
@@ -10,10 +10,13 @@ import { StatusBadge } from '@/components/experiments/StatusBadge';
 import { useLocale, useNavigation } from '@/components/hooks';
 import { DialogButton } from '@/components/input/DialogButton';
 import { FilterButtons } from '@/components/input/FilterButtons';
+import { formatChance, formatUplift } from '@/lib/experiments/present';
 import { ExperimentEditForm, type ExperimentRecord } from './ExperimentEditForm';
 
 const ALL = 'all';
 const STATUSES = ['running', 'paused', 'draft', 'completed'] as const;
+// Fewer than this are found by eye.
+const SEARCH_FROM = 6;
 
 export function daysRunning(experiment: Pick<ExperimentRecord, 'startedAt' | 'endedAt'>) {
   if (!experiment.startedAt) return null;
@@ -40,6 +43,31 @@ export function useDaysRunning() {
   };
 }
 
+// What the experiment has come to: its decision, or how it stands so far.
+function Result({ experiment }: { experiment: ExperimentRecord }) {
+  const text = useExperimentText();
+  const { status, winner, variations, summary } = experiment;
+
+  if (status === 'completed') {
+    const name = variations.find(v => v.key === winner)?.name || winner;
+
+    return name ? `${text.winner}: ${name}` : text.finishNoWinner;
+  }
+
+  if (!summary?.best) return <span className={styles.muted}>—</span>;
+
+  const { name, uplift, chanceToWin, leads } = summary.best;
+
+  return (
+    <>
+      <div>{leads ? `${name} ${text.verdictLeads}` : text.verdictNone}</div>
+      <div className={styles.muted}>
+        {`${formatUplift(uplift)}, ${text.chanceToWin.toLowerCase()} ${formatChance(chanceToWin)}`}
+      </div>
+    </>
+  );
+}
+
 export function ExperimentsPage({ websiteId }: { websiteId: string }) {
   const text = useExperimentText();
   const { renderUrl } = useNavigation();
@@ -47,6 +75,7 @@ export function ExperimentsPage({ websiteId }: { websiteId: string }) {
   const { data, isLoading, error } = useExperimentsQuery(websiteId);
   const experiments: ExperimentRecord[] = data?.data ?? [];
   const [picked, setPicked] = useState<string>(ALL);
+  const [search, setSearch] = useState('');
   const countOf = (status: string) => experiments.filter(e => e.status === status).length;
   // Only the statuses in use, so there is never a button leading to nothing.
   const filters = [
@@ -57,7 +86,13 @@ export function ExperimentsPage({ websiteId }: { websiteId: string }) {
     })),
   ];
   const filter = filters.some(item => item.id === picked) ? picked : ALL;
-  const shown = experiments.filter(e => filter === ALL || e.status === filter);
+  const needle = search.trim().toLowerCase();
+  const shown = experiments.filter(
+    e =>
+      (filter === ALL || e.status === filter) &&
+      (!needle ||
+        [e.name, e.key, e.flag?.key].some(value => value?.toLowerCase().includes(needle))),
+  );
 
   const createButton = (
     <DialogButton
@@ -72,9 +107,7 @@ export function ExperimentsPage({ websiteId }: { websiteId: string }) {
 
   return (
     <Column gap="2">
-      <PageTitle title={text.abTests} description={text.experimentsHint}>
-        {experiments.length > 0 && createButton}
-      </PageTitle>
+      <PageTitle title={text.abTests}>{experiments.length > 0 && createButton}</PageTitle>
       <LoadingPanel data={data} isLoading={isLoading} error={error}>
         {experiments.length === 0 ? (
           <div className={styles.empty}>
@@ -83,10 +116,26 @@ export function ExperimentsPage({ websiteId }: { websiteId: string }) {
           </div>
         ) : (
           <Column gap="2">
-            {filters.length > 2 && (
-              <FilterButtons items={filters} value={filter} onChange={setPicked} />
-            )}
+            <div className={styles.filters}>
+              {filters.length > 2 && (
+                <FilterButtons items={filters} value={filter} onChange={setPicked} />
+              )}
+              {experiments.length >= SEARCH_FROM && (
+                <SearchField
+                  value={search}
+                  onSearch={setSearch}
+                  placeholder={text.searchExperiment}
+                />
+              )}
+            </div>
             <div className={styles.list}>
+              <div className={`${styles.columns} ${styles.experiment}`} aria-hidden>
+                <span>{text.name}</span>
+                <span>{text.status}</span>
+                <span>{text.duration}</span>
+                <span>{text.participants}</span>
+                <span>{text.result}</span>
+              </div>
               {shown.map(experiment => (
                 <Link
                   key={experiment.id}
@@ -95,21 +144,21 @@ export function ExperimentsPage({ websiteId }: { websiteId: string }) {
                 >
                   <div>
                     <div className={styles.title}>{experiment.name}</div>
-                    {experiment.hypothesis && (
-                      <div className={`${styles.muted} ${styles.clamp}`}>
-                        {experiment.hypothesis}
-                      </div>
-                    )}
+                    <div className={styles.muted}>{experiment.flag?.key ?? experiment.key}</div>
                   </div>
-                  <div className={`${styles.muted} ${styles.variations}`}>
-                    {experiment.variations.map(v => v.name || v.key).join(', ')}
-                  </div>
-                  <div className={styles.muted}>{formatDays(experiment)}</div>
-                  <div className={styles.end}>
+                  <div>
                     <StatusBadge status={experiment.status} />
+                  </div>
+                  <div className={styles.optional}>{formatDays(experiment) ?? '—'}</div>
+                  <div className={styles.optional}>
+                    {experiment.summary?.participants.toLocaleString() ?? '—'}
+                  </div>
+                  <div className={styles.result}>
+                    <Result experiment={experiment} />
                   </div>
                 </Link>
               ))}
+              {shown.length === 0 && <p className={styles.nothing}>{text.nothingFound}</p>}
             </div>
           </Column>
         )}

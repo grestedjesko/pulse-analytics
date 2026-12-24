@@ -52,7 +52,11 @@ export async function deleteFlag(flagId: string) {
 export async function getWebsiteExperiments(websiteId: string) {
   return prisma.client.experiment.findMany({
     where: { websiteId },
-    include: { flag: true },
+    include: {
+      flag: true,
+      // The latest overall result, for the list.
+      snapshots: { where: { dimension: null }, orderBy: { createdAt: 'desc' }, take: 1 },
+    },
     orderBy: { createdAt: 'desc' },
   });
 }

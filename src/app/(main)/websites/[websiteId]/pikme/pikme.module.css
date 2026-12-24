@@ -14,6 +14,17 @@
   color: var(--zen-fg-muted);
 }
 
+.more {
+  color: var(--zen-fg-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--zen-border-strong);
+  text-underline-offset: 4px;
+}
+
+.more:hover {
+  color: var(--zen-fg);
+}
+
 .section {
   margin: 40px 0 12px;
 }

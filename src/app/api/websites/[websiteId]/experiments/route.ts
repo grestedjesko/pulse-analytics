@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { uuid } from '@/lib/crypto';
+import { type ExperimentForView, summarizeSnapshot } from '@/lib/experiments/present';
 import { experimentInputSchema } from '@/lib/experiments/rules';
 import { parseRequest } from '@/lib/request';
 import { badRequest, json, unauthorized } from '@/lib/response';
@@ -32,7 +33,14 @@ export async function GET(
     return unauthorized();
   }
 
-  return json({ data: await getWebsiteExperiments(websiteId) });
+  const experiments = await getWebsiteExperiments(websiteId);
+
+  return json({
+    data: experiments.map(({ snapshots, ...experiment }) => ({
+      ...experiment,
+      summary: summarizeSnapshot(experiment as unknown as ExperimentForView, snapshots?.[0]),
+    })),
+  });
 }
 
 export async function POST(
